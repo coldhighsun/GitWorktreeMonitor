@@ -118,7 +118,8 @@ public sealed class TimelineStore(string dataDirectory)
 
     private static ActivityEntry Add(List<ActivityEntry> entries, ActivityEntry entry)
     {
-        if (IsEdit(entry.Kind))
+        // 没有路径的是批量汇总，不能互相覆盖
+        if (IsEdit(entry.Kind) && entry.Path is not null)
         {
             for (var i = entries.Count - 1; i >= 0 && entry.Time - entries[i].Time < MergeWindow; i--)
             {

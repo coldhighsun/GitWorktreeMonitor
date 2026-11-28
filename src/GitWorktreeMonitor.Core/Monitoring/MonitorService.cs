@@ -68,7 +68,7 @@ public sealed class MonitorService : BackgroundService, IMonitorService
         }
 
         if (location is null)
-            throw new MonitorException($"不是可监控的 git 仓库（不支持裸仓库）：{trimmed}");
+            throw new MonitorException($"不是可监控的 git 仓库（裸仓库需至少有一个 worktree）：{trimmed}");
 
         await _managing.WaitAsync(ct);
         try
@@ -77,7 +77,7 @@ public sealed class MonitorService : BackgroundService, IMonitorService
             if (Find(id) is { } existing)
                 return existing.Snapshot;
 
-            var monitor = new RepositoryMonitor(new RepositoryConfig(id, location.MainPath, null), _context);
+            var monitor = new RepositoryMonitor(new RepositoryConfig(id, location.Anchor, null), _context);
             await monitor.RefreshAsync(null, ct);
             lock (_listGate)
                 _monitors.Add(monitor);

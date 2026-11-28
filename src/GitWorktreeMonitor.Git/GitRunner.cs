@@ -80,7 +80,8 @@ public sealed class GitRunner(TimeSpan? timeout = null, int maxConcurrency = 4)
         start.Environment["GIT_OPTIONAL_LOCKS"] = "0";
         start.Environment["GIT_TERMINAL_PROMPT"] = "0";
         start.Environment["LC_ALL"] = "C";
-        string[] fixedArgs = ["-c", "core.fsmonitor=false", "-c", "core.quotepath=false", "-c", "diff.autoRefreshIndex=false"];
+        string[] fixedArgs = ["-c", "core.fsmonitor=false", "-c", "core.quotepath=false", "-c", "diff.autoRefreshIndex=false",
+            "-c", "log.showSignature=false", "-c", "diff.suppressBlankEmpty=false"];
         foreach (var arg in fixedArgs.Concat(args))
             start.ArgumentList.Add(arg);
 

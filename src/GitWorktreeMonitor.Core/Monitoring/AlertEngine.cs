@@ -5,6 +5,7 @@ namespace GitWorktreeMonitor.Core.Monitoring;
 /// <summary>判定需要提醒用户的事件。</summary>
 public sealed class AlertEngine
 {
+    private const int MaxSeparateOverlaps = 5;
     private readonly Lock _gate = new();
 
     // 本进程内见过活动、尚未发过静默提醒的 worktree
@@ -29,12 +30,23 @@ public sealed class AlertEngine
         if (previous is not null)
         {
             var known = previous.Overlaps.Select(OverlapKey).ToHashSet();
-            foreach (var overlap in current.Overlaps.Where(o => !known.Contains(OverlapKey(o))))
+            var added = current.Overlaps.Where(o => !known.Contains(OverlapKey(o))).ToList();
+            Alert OverlapAlert(Overlap first, string body) => new(
+                $"overlap:{current.Id}:{OverlapKey(first)}", AlertKind.NewOverlap, current.Id, null,
+                $"重叠改动 · {current.Name}", body, now);
+
+            // 一次冒出很多重叠时只发一条汇总，避免通知刷屏
+            if (added.Count > MaxSeparateOverlaps)
             {
-                var names = string.Join("、", overlap.WorktreeIds.Where(worktrees.ContainsKey).Select(id => Label(worktrees[id])));
-                alerts.Add(new Alert(
-                    $"overlap:{current.Id}:{OverlapKey(overlap)}", AlertKind.NewOverlap, current.Id, null,
-                    $"重叠改动 · {current.Name}", $"{overlap.Path} 同时被 {names} 修改", now));
+                alerts.Add(OverlapAlert(added[0], $"{added.Count} 个文件出现重叠改动，例如 {added[0].Path}"));
+            }
+            else
+            {
+                foreach (var overlap in added)
+                {
+                    var names = string.Join("、", overlap.WorktreeIds.Where(worktrees.ContainsKey).Select(id => Label(worktrees[id])));
+                    alerts.Add(OverlapAlert(overlap, $"{overlap.Path} 同时被 {names} 修改"));
+                }
             }
         }
 

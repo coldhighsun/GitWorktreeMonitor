@@ -123,10 +123,11 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
             ?? throw new GitException($"仓库不可用：{Config.Path}");
         _commonDir = location.CommonDir;
 
-        var entries = await reader.ListWorktreesAsync(location.MainPath, ct);
+        var root = location.Anchor;
+        var entries = await reader.ListWorktreesAsync(root, ct);
         var paths = entries.Select(e => e.Path).ToList();
-        var baseBranch = await reader.ResolveBaseBranchAsync(location.MainPath, Config.BaseBranch, ct);
-        var baseCommit = baseBranch is null ? null : await reader.ResolveCommitAsync(location.MainPath, baseBranch, ct);
+        var baseBranch = await reader.ResolveBaseBranchAsync(root, Config.BaseBranch, ct);
+        var baseCommit = baseBranch is null ? null : await reader.ResolveCommitAsync(root, baseBranch, ct);
         var cached = only is null || _baseline is null || _baseline.BaseBranch != baseBranch
             ? []
             : _baseline.Worktrees.ToDictionary(w => w.Id);
@@ -136,13 +137,13 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
             var id = PathIds.For(entry.Path);
             return !(only?.Contains(id) ?? true) && cached.TryGetValue(id, out var previous)
                 ? Task.FromResult(previous)
-                : reader.ReadWorktreeAsync(entry, index == 0, baseBranch, paths, ct, baseCommit);
+                : reader.ReadWorktreeAsync(entry, index == 0 && !location.IsBare, baseBranch, paths, ct, baseCommit);
         }));
 
-        await UpdateTopologyAsync(location.MainPath, baseCommit, worktrees, ct);
+        await UpdateTopologyAsync(root, baseCommit, worktrees, ct);
 
         return new RepositorySnapshot(
-            Config.Id, Path.GetFileName(location.MainPath), location.MainPath, baseBranch,
+            Config.Id, DisplayName(root), root, baseBranch,
             worktrees, ConflictDetector.Find(worktrees), _topology, null);
     }
 
@@ -302,5 +303,14 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
     }
 
     private RepositorySnapshot Empty(string? error) =>
-        new(Config.Id, Path.GetFileName(Config.Path), Config.Path, null, [], [], new Topology([], []), error);
+        new(Config.Id, DisplayName(Config.Path), Config.Path, null, [], [], new Topology([], []), error);
+
+    // 裸仓库目录常叫 proj.git，或是项目目录下的 .git / .bare
+    private static string DisplayName(string path)
+    {
+        var name = Path.GetFileName(path);
+        if (name is ".git" or ".bare")
+            return Path.GetFileName(Path.GetDirectoryName(path)) ?? name;
+        return name.EndsWith(".git", StringComparison.OrdinalIgnoreCase) ? name[..^4] : name;
+    }
 }

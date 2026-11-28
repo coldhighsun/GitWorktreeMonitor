@@ -288,6 +288,85 @@ public class RepositoryReaderTests
     }
 
     [Fact]
+    public async Task HugeUntracked_KeepsTrackedChangesListed()
+    {
+        using var repo = await TestRepo.CreateAsync();
+        repo.Write("src/app.txt", "a\n");
+        await repo.CommitAllAsync("app");
+        repo.Write("src/app.txt", "b\n");
+        for (var i = 0; i < 2005; i++)
+            repo.Write($"deps/{i:D5}.js", "x\n");
+
+        var main = Assert.Single(await ReadAllAsync(repo.Root));
+
+        Assert.Equal(2000, main.Uncommitted.Count);
+        Assert.Equal(6, main.OmittedFiles);
+        Assert.Contains(main.Uncommitted, f => f.Path == "src/app.txt");
+        Assert.Equal(main.Uncommitted.Select(f => f.Path).Order(StringComparer.Ordinal), main.Uncommitted.Select(f => f.Path));
+    }
+
+    [Fact]
+    public async Task Read_Unchanged_IgnoresFilesBeyondTheCap()
+    {
+        var git = new GitRunner();
+        var reader = new RepositoryReader(git);
+        using var repo = await TestRepo.CreateAsync();
+        for (var i = 0; i < 2005; i++)
+            repo.Write($"deps/{i:D5}.js", "x\n");
+        var entry = (await reader.ListWorktreesAsync(repo.Root, Ct))[0];
+        var main = await reader.ResolveCommitAsync(repo.Root, "main", Ct);
+        await reader.ReadWorktreeAsync(entry, true, "main", [entry.Path], Ct, main);
+
+        // 超出上限的文件不展示，也不该为它做指纹比较
+        repo.Write("deps/02004.js", "changed content\n");
+        var before = git.Invocations;
+        await reader.ReadWorktreeAsync(entry, true, "main", [entry.Path], Ct, main);
+
+        Assert.Equal(1, git.Invocations - before);
+    }
+
+    [Fact]
+    public async Task BareRepositoryWithWorktrees_IsMonitorable()
+    {
+        using var repo = await TestRepo.CreateAsync();
+        var bare = Path.Combine(repo.Container, "proj.git");
+        await repo.GitAsync(repo.Container, "clone", "--bare", repo.Root, bare);
+        var linked = Path.Combine(repo.Container, "bwt");
+        await repo.GitAsync(bare, "worktree", "add", "-b", "feat/b", linked);
+
+        var fromWorktree = await _reader.LocateAsync(linked, Ct);
+        var fromBare = await _reader.LocateAsync(bare, Ct);
+
+        Assert.NotNull(fromWorktree);
+        Assert.Equal(fromWorktree, fromBare);
+        Assert.True(fromWorktree.IsBare);
+        Assert.Equal(PathIds.Normalize(bare), fromWorktree.Anchor);
+        Assert.Equal(PathIds.Normalize(linked), Assert.Single(await _reader.ListWorktreesAsync(fromWorktree.Anchor, Ct)).Path);
+    }
+
+    [Fact]
+    public async Task UserConfig_DoesNotLeakIntoOutput()
+    {
+        var git = new GitRunner();
+        var reader = new RepositoryReader(git);
+        using var repo = await TestRepo.CreateAsync();
+        await repo.GitAsync(repo.Root, "config", "log.showSignature", "true");
+        await repo.GitAsync(repo.Root, "config", "diff.suppressBlankEmpty", "true");
+        repo.Write("blank.txt", "a\n\nb\n");
+        await repo.CommitAllAsync("blank");
+        repo.Write("blank.txt", "a\n\nB\n");
+
+        var signature = await git.RunAsync(repo.Root, ["config", "--get", "log.showSignature"], Ct);
+        var diff = await reader.ReadDiffAsync(
+            repo.Root, new FileChange("blank.txt", null, ChangeKind.Modified, 1, 1, false, ""), DiffScope.Uncommitted, "main", Ct);
+
+        Assert.Equal("false", signature.StdOut.Trim());
+        var lines = Assert.Single(diff.Hunks).Lines;
+        Assert.Contains(new DiffLine(DiffLineKind.Context, 2, 2, ""), lines);
+        Assert.Contains(new DiffLine(DiffLineKind.Added, null, 3, "B"), lines);
+    }
+
+    [Fact]
     public async Task Read_DoesNotRewriteIndex()
     {
         using var repo = await TestRepo.CreateAsync();

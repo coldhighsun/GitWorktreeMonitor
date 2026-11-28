@@ -20,6 +20,6 @@ export function renderDiff(container, fileDiff) {
     el('div', { class: 'diff-head' }, fileDiff.path),
     note && el('p', { class: 'muted' }, note),
     rows.length > 0 && el('table', {}, el('tbody', {}, rows)),
-    fileDiff.isTruncated && el('p', { class: 'warn' }, '内容过大，仅显示前 500 KB。'),
+    fileDiff.isTruncated && el('p', { class: 'warn' }, '内容过大，仅显示开头部分。'),
   ].filter(Boolean));
 }

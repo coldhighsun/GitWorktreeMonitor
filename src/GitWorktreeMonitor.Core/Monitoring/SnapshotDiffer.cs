@@ -5,6 +5,8 @@ namespace GitWorktreeMonitor.Core.Monitoring;
 /// <summary>对比前后两次快照得出时间线条目。</summary>
 public static class SnapshotDiffer
 {
+    private const int BulkThreshold = 20;
+
     /// <summary>首次快照只建立基线，不产生条目。</summary>
     public static IReadOnlyList<ActivityEntry> Diff(RepositorySnapshot? previous, RepositorySnapshot current, DateTimeOffset now)
     {
@@ -41,22 +43,40 @@ public static class SnapshotDiffer
                     $"{head.Sha[..Math.Min(7, head.Sha.Length)]} {head.Subject}");
             }
 
+            var changed = new List<(string Path, string Detail)>();
+            var modified = new List<(string Path, string Detail)>();
             var oldFiles = old.Uncommitted.ToDictionary(f => f.Path, StringComparer.Ordinal);
             foreach (var file in worktree.Uncommitted)
             {
                 var detail = $"+{file.Added} −{file.Removed}";
                 if (!oldFiles.Remove(file.Path, out var oldFile))
-                    Add(worktree, ActivityKind.FileChanged, detail, file.Path);
+                    changed.Add((file.Path, detail));
                 else if (oldFile.Fingerprint != file.Fingerprint)
-                    Add(worktree, ActivityKind.FileModified, detail, file.Path);
+                    modified.Add((file.Path, detail));
             }
+
+            AddFiles(worktree, ActivityKind.FileChanged, changed);
+            AddFiles(worktree, ActivityKind.FileModified, modified);
 
             // 提交或切换分支后文件离开列表不算撤销；列表被截断时无法判断
             if (headChanged || branchChanged || worktree.OmittedFiles > 0)
                 continue;
 
-            foreach (var path in oldFiles.Keys)
-                Add(worktree, ActivityKind.FileReverted, "", path);
+            AddFiles(worktree, ActivityKind.FileReverted, oldFiles.Keys.Select(path => (path, "")).ToList());
+        }
+
+        // 安装依赖之类的批量变化合并成一条，否则会把有用的历史挤出时间线
+        void AddFiles(WorktreeSnapshot worktree, ActivityKind kind, List<(string Path, string Detail)> files)
+        {
+            if (files.Count > BulkThreshold)
+            {
+                var examples = string.Join('、', files.Select(f => f.Path).Order(StringComparer.Ordinal).Take(3));
+                Add(worktree, kind, $"{files.Count} 个文件，例如 {examples}");
+                return;
+            }
+
+            foreach (var (path, detail) in files)
+                Add(worktree, kind, detail, path);
         }
 
         foreach (var removed in before.Values)

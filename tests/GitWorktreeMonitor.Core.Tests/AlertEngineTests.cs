@@ -44,6 +44,19 @@ public class AlertEngineTests
     }
 
     [Fact]
+    public void Alert_ManyNewOverlapsBecomeOne()
+    {
+        var files = Enumerable.Range(0, 6).Select(i => File($"f{i}")).ToArray();
+        Step(Repo(Worktree("a"), Worktree("b")), 0);
+
+        var alert = Assert.Single(
+            Step(Repo(Worktree("a", files: files), Worktree("b", files: files)), 1), a => a.Kind == AlertKind.NewOverlap);
+
+        Assert.Contains("6 个文件", alert.Body);
+        Assert.Contains("f0", alert.Body);
+    }
+
+    [Fact]
     public void Alert_ExistingOverlapAtStartupIsSilent() =>
         Assert.Empty(Step(Repo(Worktree("a", files: [File("x")]), Worktree("b", files: [File("x")])), 0));
 

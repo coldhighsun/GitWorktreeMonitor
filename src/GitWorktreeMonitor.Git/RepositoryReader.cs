@@ -1,10 +1,16 @@
 using System.Collections.Concurrent;
+using System.Security.Cryptography;
+using System.Text;
 using GitWorktreeMonitor.Contracts;
 
 namespace GitWorktreeMonitor.Git;
 
 /// <summary>仓库定位信息。</summary>
-public sealed record RepositoryLocation(string CommonDir, string MainPath);
+public sealed record RepositoryLocation(string CommonDir, string MainPath, bool IsBare)
+{
+    /// <summary>长期有效的仓库目录：普通仓库是主 worktree，裸仓库是 git 目录（其 worktree 随时可能被删）。</summary>
+    public string Anchor => IsBare ? CommonDir : MainPath;
+}
 
 /// <summary>通过 git 只读地获取仓库与 worktree 状态。</summary>
 public sealed class RepositoryReader(GitRunner git)
@@ -29,16 +35,18 @@ public sealed class RepositoryReader(GitRunner git)
         if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path))
             return null;
 
-        var result = await git.RunAsync(path, ["rev-parse", "--path-format=absolute", "--git-common-dir", "--is-bare-repository"], ct);
-        var lines = result.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        if (result.ExitCode != 0 || lines.Length < 2 || lines[1] == "true")
+        var result = await git.RunAsync(path, ["rev-parse", "--path-format=absolute", "--git-common-dir"], ct);
+        var commonDir = result.StdOut.Trim();
+        if (result.ExitCode != 0 || commonDir.Length == 0)
             return null;
 
         var list = await git.RunCheckedAsync(path, ["worktree", "list", "--porcelain", "-z"], ct);
-        var main = GitParsers.ParseWorktreeList(list).FirstOrDefault();
-        return main is null || main.IsBare
+        var entries = GitParsers.ParseWorktreeList(list);
+        // 裸仓库只要挂着 worktree 就可以监控
+        var main = entries.FirstOrDefault(e => !e.IsBare);
+        return main is null
             ? null
-            : new RepositoryLocation(PathIds.Normalize(lines[0]), PathIds.Normalize(main.Path));
+            : new RepositoryLocation(PathIds.Normalize(commonDir), PathIds.Normalize(main.Path), entries[0].IsBare);
     }
 
     /// <summary>列出全部非裸 worktree，主 worktree 在首位。</summary>
@@ -156,11 +164,13 @@ public sealed class RepositoryReader(GitRunner git)
         var entries = status.Entries.Where(e => !IsNested(e.Path, nested)).ToList();
 
         // 有基准分支却不知道它指向哪里时，无法判断缓存是否过期
+        // 只为会展示的文件取指纹，大量未跟踪文件时开销不随总数增长
         var key = baseBranch is not null && baseCommit is null
             ? null
-            : string.Join('\n', entries
+            : string.Join('\n', Listed(entries)
                 .Select(e => Fingerprint(e.Kind, Path.Combine(path, e.Path)))
-                .Prepend($"{snapshot.IsMain}|{baseBranch}|{baseCommit}|{string.Join('|', nested)}|{output}"));
+                .Prepend($"{snapshot.IsMain}|{baseBranch}|{baseCommit}|{string.Join('|', nested)}|"
+                    + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(output)))));
         if (key is not null && _cache.TryGetValue(path, out var cached) && cached.Key == key)
             return cached.Snapshot;
 
@@ -237,13 +247,13 @@ public sealed class RepositoryReader(GitRunner git)
         if (entries.Count == 0)
             return ([], 0);
 
-        var ordered = entries.OrderBy(e => e.Path, StringComparer.Ordinal).ToList();
-        var stats = ordered.Any(e => e.Kind != ChangeKind.Untracked)
+        var listed = Listed(entries);
+        var stats = listed.Any(e => e.Kind != ChangeKind.Untracked)
             ? GitParsers.ParseNumstat(await git.RunCheckedAsync(
                 root, ["diff", "--numstat", "-z", "-M", "--no-ext-diff", "--no-textconv", from, "--"], ct))
             : new Dictionary<string, LineStat>();
 
-        var files = ordered.Take(MaxFiles).Select(entry =>
+        var files = listed.Select(entry =>
         {
             var full = Path.Combine(root, entry.Path);
             var stat = entry.Kind == ChangeKind.Untracked
@@ -253,8 +263,17 @@ public sealed class RepositoryReader(GitRunner git)
                 entry.Path, entry.OldPath, entry.Kind, stat.Added, stat.Removed, stat.IsBinary, Fingerprint(entry.Kind, full));
         }).ToList();
 
-        return (files, ordered.Count - files.Count);
+        return (files, entries.Count - files.Count);
     }
+
+    // 超出上限时优先保留已跟踪的改动，避免被依赖目录里的未跟踪文件挤掉；结果仍按路径排序
+    private static List<StatusEntry> Listed(IReadOnlyList<StatusEntry> entries) =>
+        entries
+            .OrderBy(e => e.Kind == ChangeKind.Untracked)
+            .ThenBy(e => e.Path, StringComparer.Ordinal)
+            .Take(MaxFiles)
+            .OrderBy(e => e.Path, StringComparer.Ordinal)
+            .ToList();
 
     private async Task<string?> MergeBaseAsync(string path, string baseBranch, string head, CancellationToken ct)
     {

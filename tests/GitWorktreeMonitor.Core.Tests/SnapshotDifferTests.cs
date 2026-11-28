@@ -75,6 +75,31 @@ public class SnapshotDifferTests
     }
 
     [Fact]
+    public void BulkChanges_CollapseIntoOneEntryPerKind()
+    {
+        var many = Enumerable.Range(0, 25).Select(i => File($"deps/{i:D2}.js")).ToArray();
+        var clean = Repo(Worktree("main", files: [File("kept")]));
+        var installed = Repo(Worktree("main", files: [File("kept", "2"), .. many]));
+
+        var entries = Diff(clean, installed);
+
+        var summary = Assert.Single(entries, e => e.Kind == ActivityKind.FileChanged);
+        Assert.Null(summary.Path);
+        Assert.Equal("25 个文件，例如 deps/00.js、deps/01.js、deps/02.js", summary.Detail);
+        Assert.Equal("kept", Assert.Single(entries, e => e.Kind == ActivityKind.FileModified).Path);
+        var reverted = Assert.Single(Diff(installed, clean), e => e.Kind == ActivityKind.FileReverted);
+        Assert.Null(reverted.Path);
+    }
+
+    [Fact]
+    public void TwentyChanges_StayIndividual()
+    {
+        var files = Enumerable.Range(0, 20).Select(i => File($"f{i:D2}")).ToArray();
+
+        Assert.Equal(20, Diff(Repo(Worktree("main")), Repo(Worktree("main", files: files))).Count);
+    }
+
+    [Fact]
     public void ErrorSnapshot_NoFileEntries()
     {
         var good = Repo(Worktree("main", files: [File("a")]));

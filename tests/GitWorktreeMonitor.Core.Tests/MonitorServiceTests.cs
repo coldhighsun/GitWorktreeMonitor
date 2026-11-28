@@ -107,6 +107,32 @@ public sealed class MonitorServiceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Add_BareRepositoryWorktree_SurvivesRemovingTheFirstWorktree()
+    {
+        var bare = Path.Combine(_repo.Container, "proj.git");
+        await _repo.GitAsync(_repo.Container, "clone", "--bare", _repo.Root, bare);
+        var first = Path.Combine(_repo.Container, "a-first");
+        var second = Path.Combine(_repo.Container, "b-second");
+        await _repo.GitAsync(bare, "worktree", "add", "-b", "feat/a", first);
+        await _repo.GitAsync(bare, "worktree", "add", "-b", "feat/b", second);
+        var service = await StartAsync();
+
+        var added = await service.AddRepositoryAsync(first, Ct);
+
+        Assert.Equal("proj", added.Name);
+        Assert.Equal("main", added.BaseBranch);
+        Assert.Equal(2, added.Worktrees.Count);
+        Assert.All(added.Worktrees, w => Assert.False(w.IsMain));
+        Assert.NotNull(await service.SetBaseBranchAsync(added.Id, "main", Ct));
+
+        await _repo.GitAsync(bare, "worktree", "remove", first);
+        await service.StopAsync(Ct);
+        var restarted = Assert.Single((await StartAsync()).GetRepositories());
+        Assert.Null(restarted.Error);
+        Assert.Equal("feat/b", Assert.Single(restarted.Worktrees).Branch);
+    }
+
+    [Fact]
     public async Task Subscribe_StartsWithSynchronized()
     {
         var service = await StartAsync();

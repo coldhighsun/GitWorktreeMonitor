@@ -88,6 +88,16 @@ public sealed class StorageTests : IDisposable
     }
 
     [Fact]
+    public void Timeline_DoesNotMergeSummaries()
+    {
+        var store = new TimelineStore(_dir);
+        store.Append("repo", [Entry("1", 0) with { Path = null, Detail = "25 个文件" }]);
+        store.Append("repo", [Entry("2", 1) with { Path = null, Detail = "30 个文件" }]);
+
+        Assert.Equal(["2", "1"], store.Read("repo", 10).Select(e => e.Id));
+    }
+
+    [Fact]
     public void Timeline_KeepsLatest2000()
     {
         var store = new TimelineStore(_dir);
