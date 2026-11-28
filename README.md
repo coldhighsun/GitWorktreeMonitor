@@ -9,6 +9,7 @@ When AI agents work in several git worktrees at once, watch what is happening in
 - Live diffs, either "uncommitted" or "against the base branch"
 - Activity timeline, warnings for changes overlapping across worktrees, browser notifications
 - Tree graph of the fork points
+- Resizable timeline column: drag its left edge, double-click to reset
 
 ## Run
 

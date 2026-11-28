@@ -3,6 +3,7 @@ import { el, relativeTime, worktreeLabel } from './dom.js';
 import { renderDiff } from './diff.js';
 import { formatText, setLanguage, t, translatePage } from './i18n.js';
 import * as notify from './notify.js';
+import { setUpTimelineResizer } from './resize.js';
 import { renderTopology } from './topology.js';
 import { renderCards, renderFiles, renderSidebar, renderTimeline } from './views.js';
 
@@ -274,6 +275,8 @@ function setUpControls() {
   for (const button of document.querySelectorAll('[data-lang]')) {
     button.addEventListener('click', () => switchLanguage(button.dataset.lang));
   }
+
+  setUpTimelineResizer($('#timeline-resizer'), $('.layout'));
 }
 
 translatePage();

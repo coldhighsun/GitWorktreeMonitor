@@ -34,6 +34,7 @@ const MESSAGES = {
     'ui.tab.cards': '卡片',
     'ui.tab.topology': '关系图',
     'ui.timeline': '时间线',
+    'ui.resizeTimeline': '拖动调整时间线宽度，双击恢复默认',
     'ui.noTimeline': '暂无记录。工具运行期间的变化会显示在这里。',
     'ui.requestFailed': p => `请求失败（${p.status}）`,
 
@@ -149,6 +150,7 @@ const MESSAGES = {
     'ui.tab.cards': 'Cards',
     'ui.tab.topology': 'Graph',
     'ui.timeline': 'Timeline',
+    'ui.resizeTimeline': 'Drag to resize the timeline, double-click to reset',
     'ui.noTimeline': 'Nothing yet. Changes made while the tool is running show up here.',
     'ui.requestFailed': p => `Request failed (${p.status})`,
 
@@ -267,11 +269,15 @@ export function formatText(text) {
   return t(text.code, params);
 }
 
-// Static elements of index.html name their key in data-i18n or data-i18n-placeholder
+// Static elements of index.html name their key in data-i18n, data-i18n-placeholder or data-i18n-title
 export function translatePage() {
   document.documentElement.lang = locale();
   for (const node of document.querySelectorAll('[data-i18n]')) node.textContent = t(node.dataset.i18n);
   for (const node of document.querySelectorAll('[data-i18n-placeholder]')) node.placeholder = t(node.dataset.i18nPlaceholder);
+  for (const node of document.querySelectorAll('[data-i18n-title]')) {
+    node.title = t(node.dataset.i18nTitle);
+    node.setAttribute('aria-label', node.title);
+  }
   for (const button of document.querySelectorAll('[data-lang]')) {
     button.classList.toggle('selected', button.dataset.lang === current);
     button.setAttribute('aria-pressed', String(button.dataset.lang === current));
