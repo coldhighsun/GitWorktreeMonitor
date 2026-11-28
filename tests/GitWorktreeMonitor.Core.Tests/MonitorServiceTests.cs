@@ -147,7 +147,7 @@ public sealed class MonitorServiceTests : IAsyncLifetime
     [Fact]
     public async Task FileWrite_PublishesUpdateAndActivity()
     {
-        // 轮询调到很长，确保是文件监听触发的
+        // Polling is set very long to make sure the file watcher triggers this
         var service = await StartAsync(TimeSpan.FromMinutes(10));
         var repository = await service.AddRepositoryAsync(_repo.Root, Ct);
         var events = await CollectAsync(service);
@@ -184,7 +184,7 @@ public sealed class MonitorServiceTests : IAsyncLifetime
         var path = await _repo.AddWorktreeAsync("wt", "feat/a");
         await WaitForAsync<RepositoryUpdated>(events, u => u.Repository.Worktrees.Count == 2, 10);
 
-        // 监控不得妨碍删除和在原路径重建
+        // Monitoring must not get in the way of removing and re-adding at the same path
         await _repo.GitAsync(_repo.Root, "worktree", "remove", path);
         await WaitForAsync<RepositoryUpdated>(events, u => u.Repository.Worktrees.Count == 1, 10);
         await _repo.GitAsync(_repo.Root, "worktree", "add", path, "feat/a");

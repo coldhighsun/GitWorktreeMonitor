@@ -5,10 +5,10 @@ using GitWorktreeMonitor.Contracts;
 
 namespace GitWorktreeMonitor.Core.Storage;
 
-/// <summary>持久化的配置。</summary>
+/// <summary>Persisted configuration.</summary>
 public sealed record MonitorConfig(List<RepositoryConfig> Repositories, MonitorSettings Settings);
 
-/// <summary>读写数据目录下的 <c>config.json</c>。</summary>
+/// <summary>Reads and writes <c>config.json</c> in the data directory.</summary>
 public sealed class ConfigStore(string dataDirectory)
 {
     private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
@@ -21,7 +21,7 @@ public sealed class ConfigStore(string dataDirectory)
     private readonly Lock _gate = new();
     private readonly string _path = Path.Combine(dataDirectory, "config.json");
 
-    /// <summary>读取配置；文件损坏时改名为 <c>.bad</c> 并返回默认值。</summary>
+    /// <summary>Loads the configuration; a corrupt file is renamed to <c>.bad</c> and defaults are returned.</summary>
     public MonitorConfig Load()
     {
         lock (_gate)
@@ -47,7 +47,7 @@ public sealed class ConfigStore(string dataDirectory)
         }
     }
 
-    /// <summary>原子地保存配置。</summary>
+    /// <summary>Saves the configuration atomically.</summary>
     public void Save(MonitorConfig config)
     {
         lock (_gate)

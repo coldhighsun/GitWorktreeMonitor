@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 
 namespace GitWorktreeMonitor.Core.Monitoring;
 
-/// <summary><see cref="IMonitorService"/> 的实现：管理各仓库监控并定时轮询兜底。</summary>
+/// <summary>Implements <see cref="IMonitorService"/>: manages repository monitors and polls as a fallback.</summary>
 public sealed class MonitorService : BackgroundService, IMonitorService
 {
     private readonly MonitorContext _context;
@@ -16,7 +16,7 @@ public sealed class MonitorService : BackgroundService, IMonitorService
     private readonly List<RepositoryMonitor> _monitors = [];
     private volatile MonitorSettings _settings = new();
 
-    /// <summary>创建监控服务。</summary>
+    /// <summary>Creates the monitor service.</summary>
     public MonitorService(MonitorOptions options, RepositoryReader reader, TimeProvider time, ILogger<MonitorService> logger)
     {
         _configStore = new ConfigStore(options.DataDirectory);
@@ -52,7 +52,7 @@ public sealed class MonitorService : BackgroundService, IMonitorService
     /// <inheritdoc />
     public async Task<RepositorySnapshot> AddRepositoryAsync(string path, CancellationToken ct = default)
     {
-        // 资源管理器“复制文件地址”会带引号
+        // "Copy as path" in Explorer adds quotes
         var trimmed = path.Trim().Trim('"');
         if (!Directory.Exists(trimmed))
             throw new MonitorException($"目录不存在：{trimmed}");
@@ -174,7 +174,7 @@ public sealed class MonitorService : BackgroundService, IMonitorService
             if (repository.Worktrees.FirstOrDefault(w => w.Id == worktreeId) is not { } worktree)
                 continue;
 
-            // 只允许读取当前改动列表里的文件
+            // Only files in the current change list may be read
             var files = scope == DiffScope.Base ? worktree.SinceBase : worktree.Uncommitted;
             if (files.FirstOrDefault(f => f.Path == path) is not { } change)
                 return null;
@@ -212,7 +212,7 @@ public sealed class MonitorService : BackgroundService, IMonitorService
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {
-                // 一个仓库出错不能让轮询停掉
+                // One failing repository must not stop the polling loop
                 _context.Logger.LogError(e, "刷新仓库失败：{Repository}", monitor.Config.Path);
             }
         }));

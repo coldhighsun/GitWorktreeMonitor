@@ -35,7 +35,7 @@ builder.Services.AddWorktreeMonitor(options =>
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
-    // 分叉树每层占两级 JSON 深度，默认的 64 不够
+    // Each level of the fork tree takes two JSON levels, so the default depth of 64 is not enough
     options.SerializerOptions.MaxDepth = 512;
 });
 

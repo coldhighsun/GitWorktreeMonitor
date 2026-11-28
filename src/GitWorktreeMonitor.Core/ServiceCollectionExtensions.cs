@@ -8,10 +8,10 @@ using Microsoft.Extensions.Logging;
 
 namespace GitWorktreeMonitor.Core;
 
-/// <summary>把监控功能注册到任意宿主（Web 服务或客户端程序）。</summary>
+/// <summary>Registers monitoring into any host (web server or client application).</summary>
 public static class ServiceCollectionExtensions
 {
-    /// <summary>注册 <see cref="IMonitorService"/> 及其后台任务。</summary>
+    /// <summary>Registers <see cref="IMonitorService"/> and its background task.</summary>
     public static IServiceCollection AddWorktreeMonitor(this IServiceCollection services, Action<MonitorOptions>? configure = null)
     {
         services.TryAddSingleton(TimeProvider.System);

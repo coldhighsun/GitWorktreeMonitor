@@ -3,13 +3,13 @@ using System.Text;
 
 namespace GitWorktreeMonitor.Git;
 
-/// <summary>路径归一化与由路径派生的稳定标识。</summary>
+/// <summary>Path normalization and stable identifiers derived from paths.</summary>
 public static class PathIds
 {
-    /// <summary>转为绝对路径并去掉末尾分隔符。</summary>
+    /// <summary>Makes the path absolute and trims the trailing separator.</summary>
     public static string Normalize(string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
 
-    /// <summary>路径的短标识；Windows 上忽略大小写。</summary>
+    /// <summary>Short identifier of a path; case-insensitive on Windows.</summary>
     public static string For(string path)
     {
         var normalized = Normalize(path);

@@ -1,14 +1,14 @@
 namespace GitWorktreeMonitor.Core.Monitoring;
 
-/// <summary>递归监听一个目录，过滤掉构建产物和 git 对象库的噪声。</summary>
+/// <summary>Watches a directory recursively, filtering out noise from build output and the git object store.</summary>
 public sealed class ChangeWatcher : IDisposable
 {
     private readonly FileSystemWatcher _watcher;
 
-    /// <summary>开始监听。</summary>
-    /// <param name="directory">被监听目录。</param>
-    /// <param name="onChanged">收到变化路径。</param>
-    /// <param name="onError">缓冲区溢出或目录失效。</param>
+    /// <summary>Starts watching.</summary>
+    /// <param name="directory">Directory to watch.</param>
+    /// <param name="onChanged">Receives changed paths.</param>
+    /// <param name="onError">Called on buffer overflow or when the directory becomes invalid.</param>
     public ChangeWatcher(string directory, Action<string> onChanged, Action onError)
     {
         var isGitDirectory = Path.GetFileName(directory) == ".git";
@@ -35,7 +35,7 @@ public sealed class ChangeWatcher : IDisposable
         _watcher.EnableRaisingEvents = true;
     }
 
-    /// <summary>相对路径是否属于可忽略的噪声。</summary>
+    /// <summary>Whether a relative path is noise that can be ignored.</summary>
     public static bool IsIgnored(string relativePath)
     {
         var segments = relativePath.Split('/', '\\');

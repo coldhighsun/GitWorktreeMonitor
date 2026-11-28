@@ -3,7 +3,7 @@ using System.Text;
 
 namespace GitWorktreeMonitor.Testing;
 
-/// <summary>临时目录里的真实 git 仓库；链接的 worktree 建在同一个临时父目录下。</summary>
+/// <summary>A real git repository in a temp directory; linked worktrees are created under the same temp parent.</summary>
 public sealed class TestRepo : IDisposable
 {
     private readonly string _container;
@@ -16,7 +16,7 @@ public sealed class TestRepo : IDisposable
 
     public string Root { get; }
 
-    /// <summary>临时父目录，可用来放非仓库目录。</summary>
+    /// <summary>The temp parent directory, usable for non-repository folders.</summary>
     public string Container => _container;
 
     public static async Task<TestRepo> CreateAsync(bool initialCommit = true)

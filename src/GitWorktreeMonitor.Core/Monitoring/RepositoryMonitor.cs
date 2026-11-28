@@ -6,24 +6,24 @@ using Microsoft.Extensions.Logging;
 
 namespace GitWorktreeMonitor.Core.Monitoring;
 
-/// <summary>仓库监控共享的依赖。</summary>
+/// <summary>Dependencies shared by repository monitors.</summary>
 internal sealed record MonitorContext(
     MonitorOptions Options, RepositoryReader Reader, TimelineStore Timeline, AlertEngine Alerts,
     EventBroadcaster Events, Func<MonitorSettings> Settings, TimeProvider Time, ILogger Logger);
 
-/// <summary>单个仓库的监听与刷新；刷新串行执行。</summary>
+/// <summary>Watches and refreshes one repository; refreshes run one at a time.</summary>
 internal sealed class RepositoryMonitor : IAsyncDisposable
 {
     private readonly MonitorContext _context;
     private readonly SemaphoreSlim _refreshing = new(1, 1);
     private readonly Debouncer _debouncer;
 
-    // 以下三项由 _pendingGate 保护
+    // The next three are guarded by _pendingGate
     private readonly Lock _pendingGate = new();
     private readonly HashSet<string> _pending = [];
     private bool _pendingAll;
 
-    // 以下字段只在持有 _refreshing 时读写
+    // The fields below are only accessed while holding _refreshing
     private readonly Dictionary<string, ChangeWatcher> _watchers = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, DateTimeOffset> _activity = [];
     private RepositorySnapshot? _baseline;
@@ -49,7 +49,7 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
 
     public RepositorySnapshot Snapshot => _snapshot;
 
-    /// <summary>更换基准分支并重新建立基线。</summary>
+    /// <summary>Changes the base branch and starts a new baseline.</summary>
     public async Task SetBaseBranchAsync(string? baseBranch, CancellationToken ct)
     {
         await _refreshing.WaitAsync(ct);
@@ -66,8 +66,8 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
         await RefreshAsync(null, ct);
     }
 
-    /// <summary>重新读取仓库。</summary>
-    /// <param name="only">只重读这些 worktree；null 表示全部。</param>
+    /// <summary>Reads the repository again.</summary>
+    /// <param name="only">Re-read only these worktrees; null means all.</param>
     public async Task RefreshAsync(IReadOnlySet<string>? only, CancellationToken ct)
     {
         await _refreshing.WaitAsync(ct);
@@ -83,7 +83,7 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
             }
             catch (Exception e) when (e is GitException or IOException or UnauthorizedAccessException)
             {
-                // 保留上次的内容，只标记错误，避免把读取失败当成 worktree 被删
+                // Keep the previous content and only flag the error, so a failed read is not taken for removed worktrees
                 _location = null;
                 Publish(_snapshot with { Error = e.Message });
                 SyncWatchers(_snapshot.Worktrees);
@@ -118,7 +118,7 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
     private async Task<RepositorySnapshot> ReadAsync(IReadOnlySet<string>? only, CancellationToken ct)
     {
         var reader = _context.Reader;
-        // 仓库位置只定位一次，读取失败后重新定位
+        // Locate the repository once; locate it again after a failed read
         var location = _location ??= await reader.LocateAsync(Config.Path, ct)
             ?? throw new GitException($"仓库不可用：{Config.Path}");
         _commonDir = location.CommonDir;
@@ -205,7 +205,7 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
     private void Publish(RepositorySnapshot next)
     {
         _snapshot = next;
-        // record 中的列表不做结构比较，用序列化结果判断是否有变化
+        // Lists inside records are not compared structurally, so compare the serialized form
         var serialized = JsonSerializer.Serialize(next, new JsonSerializerOptions { MaxDepth = 512 });
         if (serialized == _published)
             return;
@@ -218,7 +218,7 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
     {
         _routes = worktrees.Select(w => (w.Id, w.Path)).ToList();
         var wanted = worktrees.Where(w => !w.IsMissing).Select(w => w.Path).ToList();
-        // 主 worktree 内的 .git 已被递归监听覆盖
+        // The .git inside the main worktree is already covered by its recursive watcher
         if (_commonDir is not null && !wanted.Any(p => WorktreeRouter.IsUnder(_commonDir, p)))
             wanted.Add(_commonDir);
         wanted.RemoveAll(p => !Directory.Exists(p));
@@ -237,7 +237,7 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
             }
             catch (Exception e) when (e is ArgumentException or IOException or UnauthorizedAccessException)
             {
-                // 监听不了时仍有轮询兜底
+                // Polling still covers directories that cannot be watched
                 _context.Logger.LogWarning(e, "无法监听目录：{Path}", path);
             }
         }
@@ -251,7 +251,7 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
 
     private void OnWatcherError(string path)
     {
-        // 丢掉失效的监听器，下一次刷新时按需重建
+        // Drop the broken watcher; the next refresh recreates it if needed
         _ = Task.Run(async () =>
         {
             await _refreshing.WaitAsync();
@@ -305,7 +305,7 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
     private RepositorySnapshot Empty(string? error) =>
         new(Config.Id, DisplayName(Config.Path), Config.Path, null, [], [], new Topology([], []), error);
 
-    // 裸仓库目录常叫 proj.git，或是项目目录下的 .git / .bare
+    // Bare repository directories are often named proj.git, or are .git / .bare inside the project folder
     private static string DisplayName(string path)
     {
         var name = Path.GetFileName(path);

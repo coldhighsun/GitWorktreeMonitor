@@ -3,10 +3,10 @@ using GitWorktreeMonitor.Contracts;
 
 namespace GitWorktreeMonitor.Git;
 
-/// <summary>把单个文件的 unified diff 解析成结构化的块和行。</summary>
+/// <summary>Parses the unified diff of a single file into structured hunks and lines.</summary>
 public static partial class DiffParser
 {
-    /// <summary>解析 diff 文本。</summary>
+    /// <summary>Parses diff text.</summary>
     public static FileDiff Parse(string path, string diffText, bool truncated)
     {
         var hunks = new List<DiffHunk>();
@@ -28,7 +28,7 @@ public static partial class DiffParser
 
             if (lines is null)
             {
-                // 首个块之前是文件头
+                // Everything before the first hunk is the file header
                 binary |= raw.StartsWith("Binary files ", StringComparison.Ordinal)
                     || raw.StartsWith("GIT binary patch", StringComparison.Ordinal);
                 continue;

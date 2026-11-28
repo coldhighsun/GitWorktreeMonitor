@@ -1,6 +1,6 @@
 namespace GitWorktreeMonitor.Core.Monitoring;
 
-/// <summary>合并密集信号：静默一段时间后触发，持续有信号时也不超过最长延迟。</summary>
+/// <summary>Coalesces bursts of signals: fires after a quiet period, and no later than the maximum delay.</summary>
 public sealed class Debouncer : IDisposable
 {
     private readonly Lock _gate = new();
@@ -12,14 +12,14 @@ public sealed class Debouncer : IDisposable
     private DateTimeOffset? _pendingSince;
     private bool _disposed;
 
-    /// <summary>创建防抖器。</summary>
+    /// <summary>Creates a debouncer.</summary>
     public Debouncer(TimeSpan quiet, TimeSpan maxDelay, Func<Task> action, TimeProvider time)
     {
         (_quiet, _maxDelay, _action, _time) = (quiet, maxDelay, action, time);
         _timer = time.CreateTimer(_ => Fire(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
     }
 
-    /// <summary>记录一次信号。</summary>
+    /// <summary>Records a signal.</summary>
     public void Signal()
     {
         lock (_gate)
@@ -54,7 +54,7 @@ public sealed class Debouncer : IDisposable
             _pendingSince = null;
         }
 
-        // 回调自行处理异常
+        // The callback handles its own exceptions
         _ = _action();
     }
 }

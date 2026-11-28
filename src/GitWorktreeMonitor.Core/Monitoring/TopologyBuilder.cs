@@ -3,13 +3,13 @@ using GitWorktreeMonitor.Git;
 
 namespace GitWorktreeMonitor.Core.Monitoring;
 
-/// <summary>分叉树中需要保留的提交：某个 worktree 的 HEAD 或基准分支顶端。</summary>
+/// <summary>A commit the fork tree must keep: a worktree HEAD or the base branch tip.</summary>
 public sealed record TopologyTip(string Sha, string? WorktreeId, bool IsBase);
 
-/// <summary>按第一父提交链构建只含顶端与分叉点的树。</summary>
+/// <summary>Builds a tree of only tips and fork points along first-parent chains.</summary>
 public static class TopologyBuilder
 {
-    /// <summary>构建分叉树。</summary>
+    /// <summary>Builds the fork tree.</summary>
     public static Topology Build(IReadOnlyList<CommitNode> commits, IReadOnlyList<TopologyTip> tips)
     {
         var map = new Dictionary<string, CommitNode>();
@@ -59,7 +59,7 @@ public static class TopologyBuilder
         var tipShas = tips.Select(t => t.Sha).ToHashSet();
         bool IsKept(string sha) => tipShas.Contains(sha) || (children.TryGetValue(sha, out var c) && c.Count > 1);
 
-        // 沿单链走到下一个需要保留的提交，同时收集沿途合并进来的提交
+        // Follow the single chain to the next kept commit, collecting what was merged along the way
         (string Sha, int Distance, List<string> Merged) Descend(string start, int distance)
         {
             var merged = new List<string>();
@@ -89,7 +89,7 @@ public static class TopologyBuilder
         var trees = roots.Select(root =>
         {
             var first = Descend(root, 0);
-            // 根节点之下被压缩掉的提交不计距离，也不记合并
+            // Commits compressed away below a root count no distance and record no merges
             return Node(first.Sha, 0, map[first.Sha].Parents.Skip(1).Where(visited.Contains).ToList());
         }).ToList();
 

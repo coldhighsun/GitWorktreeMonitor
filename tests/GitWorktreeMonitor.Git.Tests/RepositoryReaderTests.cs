@@ -317,7 +317,7 @@ public class RepositoryReaderTests
         var main = await reader.ResolveCommitAsync(repo.Root, "main", Ct);
         await reader.ReadWorktreeAsync(entry, true, "main", [entry.Path], Ct, main);
 
-        // 超出上限的文件不展示，也不该为它做指纹比较
+        // Files beyond the limit are not shown and should not be fingerprinted either
         repo.Write("deps/02004.js", "changed content\n");
         var before = git.Invocations;
         await reader.ReadWorktreeAsync(entry, true, "main", [entry.Path], Ct, main);
@@ -370,7 +370,7 @@ public class RepositoryReaderTests
     public async Task Read_DoesNotRewriteIndex()
     {
         using var repo = await TestRepo.CreateAsync();
-        // 只改 mtime，让 git 觉得索引里的 stat 信息过期
+        // Change only the mtime so git considers the stat data in the index stale
         File.SetLastWriteTimeUtc(Path.Combine(repo.Root, "readme.txt"), DateTime.UtcNow.AddMinutes(5));
         var index = Path.Combine(repo.Root, ".git", "index");
         var hash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(index)));

@@ -1,12 +1,12 @@
 namespace GitWorktreeMonitor.Core.Monitoring;
 
-/// <summary>判断文件事件属于哪个 worktree。</summary>
+/// <summary>Decides which worktree a file event belongs to.</summary>
 public static class WorktreeRouter
 {
     private static readonly StringComparison Comparison =
         OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
-    /// <summary>返回包含该路径的最深层 worktree；没有时返回 null。</summary>
+    /// <summary>Returns the deepest worktree containing the path, or null.</summary>
     public static string? Resolve(string changedPath, IReadOnlyList<(string Id, string Path)> worktrees) =>
         worktrees
             .Where(w => IsUnder(changedPath, w.Path))
@@ -14,7 +14,7 @@ public static class WorktreeRouter
             .Select(w => w.Id)
             .FirstOrDefault();
 
-    /// <summary><paramref name="path"/> 是否为目录本身或位于其下。</summary>
+    /// <summary>Whether <paramref name="path"/> is the directory itself or lies below it.</summary>
     public static bool IsUnder(string path, string directory) =>
         path.StartsWith(directory, Comparison)
         && (path.Length == directory.Length || path[directory.Length] == Path.DirectorySeparatorChar);

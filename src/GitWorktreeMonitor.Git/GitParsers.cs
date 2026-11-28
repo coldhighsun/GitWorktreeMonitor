@@ -2,25 +2,25 @@ using GitWorktreeMonitor.Contracts;
 
 namespace GitWorktreeMonitor.Git;
 
-/// <summary><c>git worktree list</c> 中的一项。</summary>
+/// <summary>One item of <c>git worktree list</c>.</summary>
 public sealed record WorktreeEntry(string Path, string? HeadSha, string? Branch, bool IsBare, bool IsDetached, bool IsPrunable);
 
-/// <summary>一条文件状态。</summary>
+/// <summary>Status of one file.</summary>
 public sealed record StatusEntry(string Path, string? OldPath, ChangeKind Kind);
 
-/// <summary><c>git status</c> 的解析结果。</summary>
+/// <summary>Parsed result of <c>git status</c>.</summary>
 public sealed record StatusResult(string? Branch, string? HeadSha, IReadOnlyList<StatusEntry> Entries);
 
-/// <summary>单个文件的增删行数。</summary>
+/// <summary>Added and removed line counts of one file.</summary>
 public sealed record LineStat(int Added, int Removed, bool IsBinary);
 
-/// <summary>提交图中的一个提交。</summary>
+/// <summary>A commit in the commit graph.</summary>
 public sealed record CommitNode(string Sha, IReadOnlyList<string> Parents, string Subject, DateTimeOffset Time);
 
-/// <summary>git 机器可读输出（<c>-z</c>）的解析器。</summary>
+/// <summary>Parsers for git's machine-readable (<c>-z</c>) output.</summary>
 public static class GitParsers
 {
-    /// <summary>解析 <c>worktree list --porcelain -z</c>。</summary>
+    /// <summary>Parses <c>worktree list --porcelain -z</c>.</summary>
     public static IReadOnlyList<WorktreeEntry> ParseWorktreeList(string output)
     {
         var result = new List<WorktreeEntry>();
@@ -59,7 +59,7 @@ public static class GitParsers
         return result;
     }
 
-    /// <summary>解析 <c>status --porcelain=v2 --branch -z</c>。</summary>
+    /// <summary>Parses <c>status --porcelain=v2 --branch -z</c>.</summary>
     public static StatusResult ParseStatus(string output)
     {
         string? branch = null, head = null;
@@ -99,7 +99,7 @@ public static class GitParsers
         return new StatusResult(branch, head, entries);
     }
 
-    /// <summary>解析 <c>diff --numstat -z</c>，结果以新路径为键。</summary>
+    /// <summary>Parses <c>diff --numstat -z</c>, keyed by the new path.</summary>
     public static IReadOnlyDictionary<string, LineStat> ParseNumstat(string output)
     {
         var result = new Dictionary<string, LineStat>(StringComparer.Ordinal);
@@ -114,7 +114,7 @@ public static class GitParsers
             var path = fields[2];
             if (path.Length == 0)
             {
-                // 重命名：随后两段依次是旧路径与新路径
+                // Rename: the next two tokens are the old path and the new path
                 path = tokens[i + 2];
                 i += 2;
             }
@@ -126,7 +126,7 @@ public static class GitParsers
         return result;
     }
 
-    /// <summary>解析 <c>diff --name-status -z</c>。</summary>
+    /// <summary>Parses <c>diff --name-status -z</c>.</summary>
     public static IReadOnlyList<StatusEntry> ParseNameStatus(string output)
     {
         var result = new List<StatusEntry>();
@@ -155,7 +155,7 @@ public static class GitParsers
         return result;
     }
 
-    /// <summary>解析 <c>log --format=%H%x00%P%x00%ct%x00%s%x00</c>。</summary>
+    /// <summary>Parses <c>log --format=%H%x00%P%x00%ct%x00%s%x00</c>.</summary>
     public static IReadOnlyList<CommitNode> ParseCommits(string output)
     {
         var result = new List<CommitNode>();

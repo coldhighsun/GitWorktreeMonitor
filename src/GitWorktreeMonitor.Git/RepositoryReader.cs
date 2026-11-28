@@ -5,17 +5,17 @@ using GitWorktreeMonitor.Contracts;
 
 namespace GitWorktreeMonitor.Git;
 
-/// <summary>仓库定位信息。</summary>
+/// <summary>Where a repository lives.</summary>
 public sealed record RepositoryLocation(string CommonDir, string MainPath, bool IsBare)
 {
-    /// <summary>长期有效的仓库目录：普通仓库是主 worktree，裸仓库是 git 目录（其 worktree 随时可能被删）。</summary>
+    /// <summary>Directory that stays valid: the main worktree, or the git directory of a bare repository (whose worktrees can be removed at any time).</summary>
     public string Anchor => IsBare ? CommonDir : MainPath;
 }
 
-/// <summary>通过 git 只读地获取仓库与 worktree 状态。</summary>
+/// <summary>Reads repository and worktree state through git without writing.</summary>
 public sealed class RepositoryReader(GitRunner git)
 {
-    /// <summary>单个 worktree 改动列表的上限。</summary>
+    /// <summary>Maximum length of a worktree's change list.</summary>
     public const int MaxFiles = 2000;
 
     private const int MaxDiffChars = 500 * 1024;
@@ -26,10 +26,10 @@ public sealed class RepositoryReader(GitRunner git)
     private static readonly StringComparison PathComparison =
         OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
-    // 按 worktree 缓存上次结果：status 与基准提交都没变时不必再跑其他命令
+    // Last result per worktree: while status and the base commit are unchanged, no other command is needed
     private readonly ConcurrentDictionary<string, (string Key, WorktreeSnapshot Snapshot)> _cache = new();
 
-    /// <summary>定位 <paramref name="path"/> 所属仓库；不是可监控的仓库时返回 null。</summary>
+    /// <summary>Locates the repository containing <paramref name="path"/>; null if it cannot be monitored.</summary>
     public async Task<RepositoryLocation?> LocateAsync(string path, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path))
@@ -42,14 +42,14 @@ public sealed class RepositoryReader(GitRunner git)
 
         var list = await git.RunCheckedAsync(path, ["worktree", "list", "--porcelain", "-z"], ct);
         var entries = GitParsers.ParseWorktreeList(list);
-        // 裸仓库只要挂着 worktree 就可以监控
+        // A bare repository can be monitored as long as it has a worktree
         var main = entries.FirstOrDefault(e => !e.IsBare);
         return main is null
             ? null
             : new RepositoryLocation(PathIds.Normalize(commonDir), PathIds.Normalize(main.Path), entries[0].IsBare);
     }
 
-    /// <summary>列出全部非裸 worktree，主 worktree 在首位。</summary>
+    /// <summary>Lists all non-bare worktrees, the main worktree first.</summary>
     public async Task<IReadOnlyList<WorktreeEntry>> ListWorktreesAsync(string repoPath, CancellationToken ct = default)
     {
         var output = await git.RunCheckedAsync(repoPath, ["worktree", "list", "--porcelain", "-z"], ct);
@@ -59,7 +59,7 @@ public sealed class RepositoryReader(GitRunner git)
             .ToList();
     }
 
-    /// <summary>按 指定值 → origin/HEAD → main → master 的顺序选择基准分支。</summary>
+    /// <summary>Picks the base branch in this order: preferred, origin/HEAD, main, master.</summary>
     public async Task<string?> ResolveBaseBranchAsync(string repoPath, string? preferred, CancellationToken ct = default)
     {
         var origin = await git.RunAsync(repoPath, ["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"], ct);
@@ -74,15 +74,15 @@ public sealed class RepositoryReader(GitRunner git)
         return null;
     }
 
-    /// <summary>把引用解析为提交号。</summary>
+    /// <summary>Resolves a reference to a commit id.</summary>
     public async Task<string?> ResolveCommitAsync(string repoPath, string reference, CancellationToken ct = default)
     {
         var result = await git.RunAsync(repoPath, ["rev-parse", "--verify", "--quiet", "--end-of-options", reference + "^{commit}"], ct);
         return result.ExitCode == 0 ? result.StdOut.Trim() : null;
     }
 
-    /// <summary>读取一个 worktree 的状态；失败记录在快照里而不抛出。</summary>
-    /// <param name="baseCommit">基准分支当前的提交号；提供后未变化的 worktree 只需运行一次 status。</param>
+    /// <summary>Reads the state of a worktree; failures are recorded in the snapshot instead of thrown.</summary>
+    /// <param name="baseCommit">Current commit of the base branch; when given, an unchanged worktree costs a single status call.</param>
     public async Task<WorktreeSnapshot> ReadWorktreeAsync(
         WorktreeEntry entry, bool isMain, string? baseBranch, IReadOnlyList<string> allWorktreePaths,
         CancellationToken ct = default, string? baseCommit = null)
@@ -92,7 +92,7 @@ public sealed class RepositoryReader(GitRunner git)
             PathIds.For(path), path, Path.GetFileName(path), entry.Branch, entry.HeadSha, isMain, false,
             null, null, null, [], [], 0, null, false, null);
 
-        // 缺少 .git 时 git 会向上找到别的仓库，必须先拦下
+        // Without .git, git would walk up and find another repository, so stop here
         var dotGit = Path.Combine(path, ".git");
         if (entry.IsPrunable || (!File.Exists(dotGit) && !Directory.Exists(dotGit)))
             return empty with { IsMissing = true };
@@ -107,7 +107,7 @@ public sealed class RepositoryReader(GitRunner git)
         }
     }
 
-    /// <summary>沿第一父提交读取提交图。</summary>
+    /// <summary>Reads the commit graph along first parents.</summary>
     public async Task<IReadOnlyList<CommitNode>> ReadFirstParentGraphAsync(
         string repoPath, IReadOnlyList<string> tips, int max = 2000, CancellationToken ct = default)
     {
@@ -121,7 +121,7 @@ public sealed class RepositoryReader(GitRunner git)
         return GitParsers.ParseCommits(output);
     }
 
-    /// <summary>读取一个改动文件的 diff。</summary>
+    /// <summary>Reads the diff of a changed file.</summary>
     public async Task<FileDiff> ReadDiffAsync(
         string worktreePath, FileChange change, DiffScope scope, string? baseBranch, CancellationToken ct = default)
     {
@@ -148,7 +148,7 @@ public sealed class RepositoryReader(GitRunner git)
         }
 
         var result = await git.RunAsync(worktreePath, args, ct, MaxDiffChars);
-        // --no-index 在存在差异时以 1 退出
+        // --no-index exits with 1 when there are differences
         var failed = result.ExitCode != 0 && !(change.Kind == ChangeKind.Untracked && result.ExitCode == 1);
         return failed
             ? throw new GitException(result.StdErr.Trim())
@@ -163,8 +163,8 @@ public sealed class RepositoryReader(GitRunner git)
         var status = GitParsers.ParseStatus(output);
         var entries = status.Entries.Where(e => !IsNested(e.Path, nested)).ToList();
 
-        // 有基准分支却不知道它指向哪里时，无法判断缓存是否过期
-        // 只为会展示的文件取指纹，大量未跟踪文件时开销不随总数增长
+        // If there is a base branch but its commit is unknown, cache freshness cannot be judged
+        // Fingerprint only the files that are shown, so cost does not grow with the number of untracked files
         var key = baseBranch is not null && baseCommit is null
             ? null
             : string.Join('\n', Listed(entries)
@@ -206,7 +206,7 @@ public sealed class RepositoryReader(GitRunner git)
             {
                 var tracked = GitParsers.ParseNameStatus(await git.RunCheckedAsync(
                     path, ["diff", "--name-status", "-z", "-M", "--no-ext-diff", "--no-textconv", mergeBase, "--"], ct));
-                // 关闭索引刷新后，仅时间戳变化的文件也会被列出；只保留已提交或 status 认定改动过的路径
+                // With index refresh off, files with only a new timestamp are listed too; keep paths that are committed or reported by status
                 var committed = GitParsers.ParseNameStatus(await git.RunCheckedAsync(
                     path, ["diff", "--name-status", "-z", "-M", "--no-ext-diff", "--no-textconv", mergeBase, status.HeadSha, "--"], ct));
                 var real = committed.Concat(entries).Select(e => e.Path).ToHashSet(StringComparer.Ordinal);
@@ -266,7 +266,7 @@ public sealed class RepositoryReader(GitRunner git)
         return (files, entries.Count - files.Count);
     }
 
-    // 超出上限时优先保留已跟踪的改动，避免被依赖目录里的未跟踪文件挤掉；结果仍按路径排序
+    // Over the limit, keep tracked changes first so untracked dependency files cannot crowd them out; result stays ordered by path
     private static List<StatusEntry> Listed(IReadOnlyList<StatusEntry> entries) =>
         entries
             .OrderBy(e => e.Kind == ChangeKind.Untracked)
@@ -303,7 +303,7 @@ public sealed class RepositoryReader(GitRunner git)
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            // 文件正被写入或删除，下一轮刷新会补上
+            // The file is being written or deleted; the next refresh will catch up
             return new LineStat(0, 0, false);
         }
     }

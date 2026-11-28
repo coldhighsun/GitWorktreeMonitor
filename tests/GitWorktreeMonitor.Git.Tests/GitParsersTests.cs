@@ -99,7 +99,7 @@ public class GitParsersTests
     [Fact]
     public void Commits_ParsesMergeParents()
     {
-        // git log 的 --format 在每条记录后追加换行
+        // git log --format appends a newline after each record
         var output = "c3\0p1 p2\01700000000\0Merge branch 'x'\0\np1\0\01600000000\0root\0\n";
 
         var commits = GitParsers.ParseCommits(output);

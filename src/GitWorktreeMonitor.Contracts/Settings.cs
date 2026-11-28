@@ -1,11 +1,11 @@
 namespace GitWorktreeMonitor.Contracts;
 
-/// <summary>全局设置。</summary>
-/// <param name="IdleMinutes">活跃后静默多少分钟发提醒。</param>
+/// <summary>Global settings.</summary>
+/// <param name="IdleMinutes">Quiet minutes after activity before an alert is raised.</param>
 public sealed record MonitorSettings(int IdleMinutes = 5);
 
-/// <summary>被监控仓库的配置。</summary>
-/// <param name="Id">仓库标识。</param>
-/// <param name="Path">主 worktree 路径。</param>
-/// <param name="BaseBranch">手动指定的基准分支。</param>
+/// <summary>Configuration of a monitored repository.</summary>
+/// <param name="Id">Repository identifier.</param>
+/// <param name="Path">Main worktree path, or the git directory for a bare repository.</param>
+/// <param name="BaseBranch">Manually chosen base branch.</param>
 public sealed record RepositoryConfig(string Id, string Path, string? BaseBranch);

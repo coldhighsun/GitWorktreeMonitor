@@ -1,9 +1,9 @@
 namespace GitWorktreeMonitor.Server.Api;
 
-/// <summary>只接受发给本机地址的请求，并拒绝跨源写操作（防 DNS 重绑定与 CSRF）。</summary>
+/// <summary>Accepts only requests addressed to the local machine and rejects cross-origin writes (DNS rebinding and CSRF protection).</summary>
 public static class LocalRequestGuard
 {
-    /// <summary>加入管道。</summary>
+    /// <summary>Adds the guard to the pipeline.</summary>
     public static IApplicationBuilder UseLocalRequestGuard(this IApplicationBuilder app) =>
         app.Use((context, next) =>
         {

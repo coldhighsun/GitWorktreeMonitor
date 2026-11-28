@@ -6,7 +6,7 @@ async function request(url, method = 'GET', body) {
   });
   const text = await response.text();
   let data = null;
-  try { data = text ? JSON.parse(text) : null; } catch { /* 非 JSON 响应 */ }
+  try { data = text ? JSON.parse(text) : null; } catch { /* not a JSON response */ }
   if (!response.ok) {
     const error = new Error(data?.error ?? `请求失败（${response.status}）`);
     error.status = response.status;
@@ -31,7 +31,7 @@ export function connectEvents(handlers) {
   source.onopen = () => handlers.connection(true);
   source.onerror = () => {
     handlers.connection(false);
-    // 浏览器放弃重连时（如服务返回错误状态）自己重建
+    // Reconnect ourselves when the browser gives up (e.g. the server returned an error status)
     if (source.readyState === EventSource.CLOSED) setTimeout(() => connectEvents(handlers), 3000);
   };
   for (const name of ['sync', 'repository', 'removed', 'activity', 'alert']) {

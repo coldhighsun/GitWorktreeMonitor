@@ -74,7 +74,7 @@ export function renderFiles(container, state, actions) {
     type: 'button', class: scope === value ? 'selected' : '', onclick: () => actions.selectScope(value),
   }, text);
 
-  // replaceChildren 会把 false 写成文字，需要先过滤
+  // replaceChildren would render false as text, so filter first
   container.replaceChildren(...[
     el('div', { class: 'files-head' },
       el('strong', {}, worktreeLabel(worktree)),

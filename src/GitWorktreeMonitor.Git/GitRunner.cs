@@ -4,24 +4,24 @@ using System.Text;
 
 namespace GitWorktreeMonitor.Git;
 
-/// <summary>git 命令的执行结果。</summary>
+/// <summary>Result of a git command.</summary>
 public sealed record GitResult(int ExitCode, string StdOut, string StdErr, bool Truncated);
 
-/// <summary>git 无法执行或执行失败。</summary>
+/// <summary>git could not be run or failed.</summary>
 public sealed class GitException(string message) : Exception(message);
 
-/// <summary>以只读方式运行 git：不加可选锁、不触发 fsmonitor 钩子。</summary>
+/// <summary>Runs git read-only: no optional locks and no fsmonitor hook.</summary>
 public sealed class GitRunner(TimeSpan? timeout = null, int maxConcurrency = 4)
 {
     private readonly TimeSpan _timeout = timeout ?? TimeSpan.FromSeconds(20);
     private readonly SemaphoreSlim _slots = new(maxConcurrency, maxConcurrency);
     private long _invocations;
 
-    /// <summary>累计启动过的 git 命令数，用于观察开销。</summary>
+    /// <summary>Number of git commands started so far, for observing overhead.</summary>
     public long Invocations => Interlocked.Read(ref _invocations);
 
-    /// <summary>运行 git；非零退出码不抛异常。</summary>
-    /// <param name="maxOutputChars">超过该长度时终止进程并返回截断结果。</param>
+    /// <summary>Runs git; a non-zero exit code does not throw.</summary>
+    /// <param name="maxOutputChars">Beyond this length the process is killed and a truncated result returned.</param>
     public async Task<GitResult> RunAsync(string workingDirectory, IReadOnlyList<string> args, CancellationToken ct = default, int? maxOutputChars = null)
     {
         await _slots.WaitAsync(ct);
@@ -54,8 +54,8 @@ public sealed class GitRunner(TimeSpan? timeout = null, int maxConcurrency = 4)
         }
     }
 
-    /// <summary>运行 git 并返回标准输出。</summary>
-    /// <exception cref="GitException">退出码非零。</exception>
+    /// <summary>Runs git and returns standard output.</summary>
+    /// <exception cref="GitException">The exit code is not zero.</exception>
     public async Task<string> RunCheckedAsync(string workingDirectory, IReadOnlyList<string> args, CancellationToken ct = default)
     {
         var result = await RunAsync(workingDirectory, args, ct);
@@ -118,7 +118,7 @@ public sealed class GitRunner(TimeSpan? timeout = null, int maxConcurrency = 4)
         }
         catch (InvalidOperationException)
         {
-            // 进程已退出
+            // The process has already exited
         }
         catch (Win32Exception)
         {

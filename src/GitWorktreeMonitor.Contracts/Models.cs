@@ -1,98 +1,98 @@
 namespace GitWorktreeMonitor.Contracts;
 
-/// <summary>文件的改动类型。</summary>
+/// <summary>How a file was changed.</summary>
 public enum ChangeKind
 {
-    /// <summary>已添加。</summary>
+    /// <summary>Added.</summary>
     Added,
 
-    /// <summary>已修改。</summary>
+    /// <summary>Modified.</summary>
     Modified,
 
-    /// <summary>已删除。</summary>
+    /// <summary>Deleted.</summary>
     Deleted,
 
-    /// <summary>已重命名。</summary>
+    /// <summary>Renamed.</summary>
     Renamed,
 
-    /// <summary>未跟踪。</summary>
+    /// <summary>Untracked.</summary>
     Untracked,
 
-    /// <summary>合并冲突。</summary>
+    /// <summary>Merge conflict.</summary>
     Conflicted,
 }
 
-/// <summary>一个改动文件。</summary>
-/// <param name="Path">相对 worktree 根目录的路径（正斜杠）。</param>
-/// <param name="OldPath">重命名前的路径。</param>
-/// <param name="Kind">改动类型。</param>
-/// <param name="Added">新增行数。</param>
-/// <param name="Removed">删除行数。</param>
-/// <param name="IsBinary">是否二进制文件。</param>
-/// <param name="Fingerprint">内容指纹，变化表示文件被再次修改。</param>
+/// <summary>A changed file.</summary>
+/// <param name="Path">Path relative to the worktree root, with forward slashes.</param>
+/// <param name="OldPath">Path before a rename.</param>
+/// <param name="Kind">Change kind.</param>
+/// <param name="Added">Number of added lines.</param>
+/// <param name="Removed">Number of removed lines.</param>
+/// <param name="IsBinary">Whether the file is binary.</param>
+/// <param name="Fingerprint">Content fingerprint; a change means the file was modified again.</param>
 public sealed record FileChange(string Path, string? OldPath, ChangeKind Kind, int Added, int Removed, bool IsBinary, string Fingerprint);
 
-/// <summary>提交摘要。</summary>
-/// <param name="Sha">完整提交号。</param>
-/// <param name="Subject">提交标题。</param>
-/// <param name="Time">提交时间。</param>
+/// <summary>Commit summary.</summary>
+/// <param name="Sha">Full commit id.</param>
+/// <param name="Subject">Commit subject.</param>
+/// <param name="Time">Commit time.</param>
 public sealed record CommitInfo(string Sha, string Subject, DateTimeOffset Time);
 
-/// <summary>某一时刻的 worktree 状态。</summary>
-/// <param name="Id">由路径派生的稳定标识。</param>
-/// <param name="Path">绝对路径。</param>
-/// <param name="Name">目录名。</param>
-/// <param name="Branch">分支名；detached 时为 null。</param>
-/// <param name="HeadSha">HEAD 提交号；尚无提交时为 null。</param>
-/// <param name="IsMain">是否主 worktree。</param>
-/// <param name="IsMissing">目录是否缺失。</param>
-/// <param name="Ahead">领先基准分支的提交数。</param>
-/// <param name="Behind">落后基准分支的提交数。</param>
-/// <param name="Head">HEAD 提交。</param>
-/// <param name="Uncommitted">相对 HEAD 的改动。</param>
-/// <param name="SinceBase">相对基准分支分叉点的改动。</param>
-/// <param name="OmittedFiles">因数量过多而省略的文件数。</param>
-/// <param name="LastActivity">最后活动时间。</param>
-/// <param name="IsActive">近期是否有变化。</param>
-/// <param name="Error">读取失败原因。</param>
+/// <summary>State of a worktree at one point in time.</summary>
+/// <param name="Id">Stable identifier derived from the path.</param>
+/// <param name="Path">Absolute path.</param>
+/// <param name="Name">Directory name.</param>
+/// <param name="Branch">Branch name; null when detached.</param>
+/// <param name="HeadSha">HEAD commit id; null before the first commit.</param>
+/// <param name="IsMain">Whether this is the main worktree.</param>
+/// <param name="IsMissing">Whether the directory is missing.</param>
+/// <param name="Ahead">Commits ahead of the base branch.</param>
+/// <param name="Behind">Commits behind the base branch.</param>
+/// <param name="Head">HEAD commit.</param>
+/// <param name="Uncommitted">Changes relative to HEAD.</param>
+/// <param name="SinceBase">Changes relative to the fork point from the base branch.</param>
+/// <param name="OmittedFiles">Number of files left out because there are too many.</param>
+/// <param name="LastActivity">Time of the last activity.</param>
+/// <param name="IsActive">Whether it changed recently.</param>
+/// <param name="Error">Why reading it failed.</param>
 public sealed record WorktreeSnapshot(
     string Id, string Path, string Name, string? Branch, string? HeadSha, bool IsMain, bool IsMissing,
     int? Ahead, int? Behind, CommitInfo? Head,
     IReadOnlyList<FileChange> Uncommitted, IReadOnlyList<FileChange> SinceBase,
     int OmittedFiles, DateTimeOffset? LastActivity, bool IsActive, string? Error);
 
-/// <summary>被多个 worktree 同时改动的路径。</summary>
-/// <param name="Path">相对路径。</param>
-/// <param name="WorktreeIds">改动它的 worktree。</param>
+/// <summary>A path changed by more than one worktree.</summary>
+/// <param name="Path">Relative path.</param>
+/// <param name="WorktreeIds">Worktrees that changed it.</param>
 public sealed record Overlap(string Path, IReadOnlyList<string> WorktreeIds);
 
-/// <summary>分叉树节点。</summary>
-/// <param name="Sha">提交号。</param>
-/// <param name="Subject">提交标题。</param>
-/// <param name="CommitsFromParent">距父节点的提交数，根节点为 0。</param>
-/// <param name="WorktreeIds">HEAD 位于此提交的 worktree。</param>
-/// <param name="IsBaseHead">是否基准分支顶端。</param>
-/// <param name="IsOnTrunk">是否位于基准分支主干上。</param>
-/// <param name="MergedFrom">本段内合并进来的提交。</param>
-/// <param name="Children">子节点。</param>
+/// <summary>A node of the fork tree.</summary>
+/// <param name="Sha">Commit id.</param>
+/// <param name="Subject">Commit subject.</param>
+/// <param name="CommitsFromParent">Commits between this node and its parent; 0 for a root.</param>
+/// <param name="WorktreeIds">Worktrees whose HEAD is this commit.</param>
+/// <param name="IsBaseHead">Whether this is the tip of the base branch.</param>
+/// <param name="IsOnTrunk">Whether it lies on the base branch trunk.</param>
+/// <param name="MergedFrom">Commits merged in within this segment.</param>
+/// <param name="Children">Child nodes.</param>
 public sealed record TopologyNode(
     string Sha, string Subject, int CommitsFromParent, IReadOnlyList<string> WorktreeIds,
     bool IsBaseHead, bool IsOnTrunk, IReadOnlyList<string> MergedFrom, IReadOnlyList<TopologyNode> Children);
 
-/// <summary>仓库的分叉树。</summary>
-/// <param name="Roots">树根。</param>
-/// <param name="UnrelatedWorktreeIds">与基准分支无共同历史（或超出回溯范围）的 worktree。</param>
+/// <summary>Fork tree of a repository.</summary>
+/// <param name="Roots">Tree roots.</param>
+/// <param name="UnrelatedWorktreeIds">Worktrees sharing no history with the base branch, or beyond the lookback limit.</param>
 public sealed record Topology(IReadOnlyList<TopologyNode> Roots, IReadOnlyList<string> UnrelatedWorktreeIds);
 
-/// <summary>仓库快照。</summary>
-/// <param name="Id">仓库标识。</param>
-/// <param name="Name">仓库名。</param>
-/// <param name="Path">主 worktree 路径。</param>
-/// <param name="BaseBranch">生效的基准分支。</param>
-/// <param name="Worktrees">全部 worktree。</param>
-/// <param name="Overlaps">重叠改动。</param>
-/// <param name="Topology">分叉树。</param>
-/// <param name="Error">仓库级错误。</param>
+/// <summary>Repository snapshot.</summary>
+/// <param name="Id">Repository identifier.</param>
+/// <param name="Name">Repository name.</param>
+/// <param name="Path">Main worktree path, or the git directory for a bare repository.</param>
+/// <param name="BaseBranch">Effective base branch.</param>
+/// <param name="Worktrees">All worktrees.</param>
+/// <param name="Overlaps">Overlapping changes.</param>
+/// <param name="Topology">Fork tree.</param>
+/// <param name="Error">Repository-level error.</param>
 public sealed record RepositorySnapshot(
     string Id, string Name, string Path, string? BaseBranch,
     IReadOnlyList<WorktreeSnapshot> Worktrees, IReadOnlyList<Overlap> Overlaps, Topology Topology, string? Error);

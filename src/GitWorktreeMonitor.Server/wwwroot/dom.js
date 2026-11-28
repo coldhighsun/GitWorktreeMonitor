@@ -1,4 +1,4 @@
-// 创建元素；字符串子节点一律作为文本插入，仓库数据不会被当成 HTML
+// Creates an element; string children are always inserted as text, so repository data is never parsed as HTML
 export function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(props)) {
@@ -26,5 +26,5 @@ export function relativeTime(iso) {
   return new Date(iso).toLocaleDateString('zh-CN');
 }
 
-// 带 data-time 的元素由 app.js 每秒刷新文字
+// app.js refreshes the text of elements carrying data-time every second
 export const timeAgo = iso => el('span', { dataset: iso ? { time: iso } : {} }, relativeTime(iso));

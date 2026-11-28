@@ -4,10 +4,10 @@ using GitWorktreeMonitor.Contracts;
 
 namespace GitWorktreeMonitor.Server.Api;
 
-/// <summary>把监控事件转成 Server-Sent Events。</summary>
+/// <summary>Turns monitor events into Server-Sent Events.</summary>
 public static class EventStream
 {
-    /// <summary>订阅事件直到客户端断开或服务停止。</summary>
+    /// <summary>Streams events until the client disconnects or the server stops.</summary>
     public static IResult Handle(IMonitorService monitor, IHostApplicationLifetime lifetime, HttpContext context) =>
         TypedResults.ServerSentEvents(ReadAsync(monitor, lifetime.ApplicationStopping, context.RequestAborted));
 

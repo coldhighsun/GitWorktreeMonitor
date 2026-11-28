@@ -1,66 +1,66 @@
 namespace GitWorktreeMonitor.Contracts;
 
-/// <summary>时间线条目类型。</summary>
+/// <summary>Kind of timeline entry.</summary>
 public enum ActivityKind
 {
-    /// <summary>文件出现改动。</summary>
+    /// <summary>A file got a change.</summary>
     FileChanged,
 
-    /// <summary>文件再次修改。</summary>
+    /// <summary>A changed file was modified again.</summary>
     FileModified,
 
-    /// <summary>改动已撤销。</summary>
+    /// <summary>A change was reverted.</summary>
     FileReverted,
 
-    /// <summary>新提交。</summary>
+    /// <summary>New commit.</summary>
     Committed,
 
-    /// <summary>HEAD 回退或移动。</summary>
+    /// <summary>HEAD was reset or moved.</summary>
     HeadMoved,
 
-    /// <summary>切换分支。</summary>
+    /// <summary>Branch switched.</summary>
     BranchSwitched,
 
-    /// <summary>新增 worktree。</summary>
+    /// <summary>Worktree added.</summary>
     WorktreeAdded,
 
-    /// <summary>移除 worktree。</summary>
+    /// <summary>Worktree removed.</summary>
     WorktreeRemoved,
 }
 
-/// <summary>时间线条目。</summary>
-/// <param name="Id">条目标识；合并更新时保持不变。</param>
-/// <param name="Time">发生时间。</param>
-/// <param name="RepositoryId">仓库标识。</param>
-/// <param name="WorktreeId">worktree 标识。</param>
-/// <param name="WorktreeName">worktree 显示名。</param>
-/// <param name="Kind">类型。</param>
-/// <param name="Path">相关文件。</param>
-/// <param name="Detail">说明文字。</param>
+/// <summary>A timeline entry.</summary>
+/// <param name="Id">Entry identifier; unchanged when entries are merged.</param>
+/// <param name="Time">When it happened.</param>
+/// <param name="RepositoryId">Repository identifier.</param>
+/// <param name="WorktreeId">Worktree identifier.</param>
+/// <param name="WorktreeName">Worktree display name.</param>
+/// <param name="Kind">Entry kind.</param>
+/// <param name="Path">Related file; null for bulk summaries and non-file entries.</param>
+/// <param name="Detail">Description text.</param>
 public sealed record ActivityEntry(
     string Id, DateTimeOffset Time, string RepositoryId, string WorktreeId, string WorktreeName,
     ActivityKind Kind, string? Path, string Detail);
 
-/// <summary>提醒类型。</summary>
+/// <summary>Kind of alert.</summary>
 public enum AlertKind
 {
-    /// <summary>新提交。</summary>
+    /// <summary>New commit.</summary>
     NewCommit,
 
-    /// <summary>新的重叠文件。</summary>
+    /// <summary>New overlapping file.</summary>
     NewOverlap,
 
-    /// <summary>活跃后静默。</summary>
+    /// <summary>Quiet after being active.</summary>
     Idle,
 }
 
-/// <summary>需要通知用户的事件。</summary>
-/// <param name="Key">去重键。</param>
-/// <param name="Kind">类型。</param>
-/// <param name="RepositoryId">仓库标识。</param>
-/// <param name="WorktreeId">worktree 标识。</param>
-/// <param name="Title">标题。</param>
-/// <param name="Body">正文。</param>
-/// <param name="Time">产生时间。</param>
+/// <summary>An event the user should be notified about.</summary>
+/// <param name="Key">Deduplication key.</param>
+/// <param name="Kind">Alert kind.</param>
+/// <param name="RepositoryId">Repository identifier.</param>
+/// <param name="WorktreeId">Worktree identifier.</param>
+/// <param name="Title">Title.</param>
+/// <param name="Body">Body text.</param>
+/// <param name="Time">When it was raised.</param>
 public sealed record Alert(
     string Key, AlertKind Kind, string RepositoryId, string? WorktreeId, string Title, string Body, DateTimeOffset Time);

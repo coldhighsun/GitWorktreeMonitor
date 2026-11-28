@@ -2,10 +2,10 @@ using GitWorktreeMonitor.Contracts;
 
 namespace GitWorktreeMonitor.Core.Monitoring;
 
-/// <summary>找出被多个 worktree 同时改动的路径（仅文件级）。</summary>
+/// <summary>Finds paths changed by more than one worktree (file level only).</summary>
 public static class ConflictDetector
 {
-    /// <summary>返回按路径排序的重叠改动。</summary>
+    /// <summary>Returns the overlaps ordered by path.</summary>
     public static IReadOnlyList<Overlap> Find(IReadOnlyList<WorktreeSnapshot> worktrees) =>
         worktrees
             .SelectMany(w => w.Uncommitted.Concat(w.SinceBase).Select(f => (f.Path, w.Id)).Distinct())

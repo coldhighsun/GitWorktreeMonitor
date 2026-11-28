@@ -2,9 +2,9 @@
   <PropertyGroup>
     <AssemblyName>GitWorktreeMonitor.Server</AssemblyName>
     <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
-    <!-- 网页资源嵌入程序集，发布产物不再附带 wwwroot -->
+    <!-- Web assets are embedded in the assembly, so the publish output carries no wwwroot -->
     <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
-    <!-- 单文件发布时只产出一个 exe：不生成 IIS 配置，原生库一并打包 -->
+    <!-- Single-file publish yields just one exe: no IIS config, native libraries bundled -->
     <IsTransformWebConfigDisabled>true</IsTransformWebConfigDisabled>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>

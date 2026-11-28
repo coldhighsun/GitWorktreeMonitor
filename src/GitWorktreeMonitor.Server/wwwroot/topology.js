@@ -32,7 +32,7 @@ export function renderTopology(container, repo, selectedId, onSelect) {
     return el('li', {}, row(node, text), node.children.length > 0 && el('ul', {}, node.children.map(branch)));
   };
 
-  // 主干按从新到旧竖排：基准分支顶端在最上，分支挂在各自的分叉点下
+  // The trunk runs vertically from new to old: base tip on top, branches hanging from their fork points
   const trunk = root => {
     const chain = [];
     for (let node = root; node; node = node.children.find(c => c.isOnTrunk)) chain.push(node);

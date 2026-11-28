@@ -2,16 +2,16 @@ using GitWorktreeMonitor.Contracts;
 
 namespace GitWorktreeMonitor.Core.Monitoring;
 
-/// <summary>判定需要提醒用户的事件。</summary>
+/// <summary>Decides which events the user should be alerted about.</summary>
 public sealed class AlertEngine
 {
     private const int MaxSeparateOverlaps = 5;
     private readonly Lock _gate = new();
 
-    // 本进程内见过活动、尚未发过静默提醒的 worktree
+    // Worktrees seen active by this process that have not had a quiet alert yet
     private readonly Dictionary<string, (string RepositoryId, DateTimeOffset LastActivity)> _armed = [];
 
-    /// <summary>每次刷新调用一次，即使快照没有变化。</summary>
+    /// <summary>Call once per refresh, even if the snapshot did not change.</summary>
     public IReadOnlyList<Alert> Evaluate(
         RepositorySnapshot? previous, RepositorySnapshot current,
         IReadOnlyList<ActivityEntry> entries, TimeSpan idleAfter, DateTimeOffset now)
@@ -35,7 +35,7 @@ public sealed class AlertEngine
                 $"overlap:{current.Id}:{OverlapKey(first)}", AlertKind.NewOverlap, current.Id, null,
                 $"重叠改动 · {current.Name}", body, now);
 
-            // 一次冒出很多重叠时只发一条汇总，避免通知刷屏
+            // Send a single summary when many overlaps appear at once, to avoid a flood of notifications
             if (added.Count > MaxSeparateOverlaps)
             {
                 alerts.Add(OverlapAlert(added[0], $"{added.Count} 个文件出现重叠改动，例如 {added[0].Path}"));

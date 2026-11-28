@@ -24,7 +24,7 @@ export const requestPermission = () => Notification.requestPermission();
 
 export function handleAlert(alert, onClick) {
   if (!loadPrefs()[alert.kind] || !('Notification' in window) || Notification.permission !== 'granted') return;
-  // 相同 tag 的通知会互相替换，多个标签页不会重复弹出
+  // Notifications with the same tag replace each other, so several tabs do not show duplicates
   const notification = new Notification(alert.title, { body: alert.body, tag: alert.key });
   notification.onclick = () => {
     window.focus();

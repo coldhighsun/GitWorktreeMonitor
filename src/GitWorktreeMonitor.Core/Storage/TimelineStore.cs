@@ -5,7 +5,7 @@ using GitWorktreeMonitor.Contracts;
 
 namespace GitWorktreeMonitor.Core.Storage;
 
-/// <summary>按仓库保存时间线（JSON Lines）；同一 Id 的后写行覆盖先写行。</summary>
+/// <summary>Stores a timeline per repository (JSON Lines); a later line with the same Id replaces an earlier one.</summary>
 public sealed class TimelineStore(string dataDirectory)
 {
     private const int Capacity = 2000;
@@ -31,7 +31,7 @@ public sealed class TimelineStore(string dataDirectory)
     private readonly Lock _gate = new();
     private readonly Dictionary<string, Log> _logs = [];
 
-    /// <summary>追加条目并返回实际落库的结果（可能与旧条目合并）。</summary>
+    /// <summary>Appends entries and returns what was actually stored (possibly merged with older entries).</summary>
     public IReadOnlyList<ActivityEntry> Append(string repositoryId, IReadOnlyList<ActivityEntry> entries)
     {
         if (entries.Count == 0)
@@ -62,7 +62,7 @@ public sealed class TimelineStore(string dataDirectory)
         }
     }
 
-    /// <summary>读取最新的条目，新的在前。</summary>
+    /// <summary>Reads the latest entries, newest first.</summary>
     public IReadOnlyList<ActivityEntry> Read(string repositoryId, int limit)
     {
         lock (_gate)
@@ -72,7 +72,7 @@ public sealed class TimelineStore(string dataDirectory)
         }
     }
 
-    /// <summary>删除仓库的时间线。</summary>
+    /// <summary>Deletes a repository's timeline.</summary>
     public void Delete(string repositoryId)
     {
         lock (_gate)
@@ -109,7 +109,7 @@ public sealed class TimelineStore(string dataDirectory)
             }
         }
 
-        // 进程被强杀可能留下半行，直接续写会把新条目粘在后面
+        // A killed process can leave half a line; appending to it would glue the new entry onto it
         log.NeedsRewrite |= text.Length > 0 && !text.EndsWith('\n');
         log.Entries.AddRange(latest.Values.OrderBy(v => v.Line).Select(v => v.Entry));
         Trim(log.Entries);
@@ -118,7 +118,7 @@ public sealed class TimelineStore(string dataDirectory)
 
     private static ActivityEntry Add(List<ActivityEntry> entries, ActivityEntry entry)
     {
-        // 没有路径的是批量汇总，不能互相覆盖
+        // Entries without a path are bulk summaries and must not overwrite each other
         if (IsEdit(entry.Kind) && entry.Path is not null)
         {
             for (var i = entries.Count - 1; i >= 0 && entry.Time - entries[i].Time < MergeWindow; i--)

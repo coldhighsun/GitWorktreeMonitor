@@ -23,7 +23,7 @@ const state = {
 const currentRepo = () => state.repos.find(r => r.id === state.repoId);
 const currentWorktree = () => currentRepo()?.worktrees.find(w => w.id === state.worktreeId);
 
-// 没有基准分支时“相对基准”视图不可用
+// The "since base" view is unavailable without a base branch
 function currentScope() {
   const worktree = currentWorktree();
   return state.scope === 'base' && currentRepo()?.baseBranch && worktree?.ahead !== null ? 'base' : 'uncommitted';
@@ -57,7 +57,7 @@ const actions = {
     state.worktreeId = entry.worktreeId;
     state.path = entry.path;
     if (entry.path) state.scope = 'uncommitted';
-    // 已提交的文件只能在“相对基准”里看到
+    // Committed files only show up in the "since base" view
     const worktree = currentWorktree();
     if (entry.path && !worktree.uncommitted.some(f => f.path === entry.path)
         && worktree.sinceBase.some(f => f.path === entry.path)) state.scope = 'base';
@@ -142,7 +142,7 @@ async function updateDiff() {
     return;
   }
 
-  // 只有文件内容、范围或基准变化时才重新请求
+  // Request again only when the file content, scope or base changed
   const target = [worktree.id, scope, file.path].join('\n');
   const key = [target, file.fingerprint, currentRepo().baseBranch, worktree.headSha].join('\n');
   if (key === state.diffKey) return;
@@ -167,7 +167,7 @@ async function updateDiff() {
   }
 }
 
-// 表单提交的公共处理：清除旧错误、显示新错误
+// Shared form submission handling: clear the old error, show the new one
 async function attempt(errorSelector, work) {
   const message = $(errorSelector);
   message.hidden = true;
@@ -258,7 +258,7 @@ api.connectEvents({
   },
   sync(event) {
     state.repos = event.repositories;
-    // 重连期间可能漏掉条目，重新拉取时间线
+    // Entries may have been missed while reconnecting, so fetch the timeline again
     state.timelineRepo = null;
     render();
   },

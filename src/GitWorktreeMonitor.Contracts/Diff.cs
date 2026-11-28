@@ -1,43 +1,43 @@
 namespace GitWorktreeMonitor.Contracts;
 
-/// <summary>diff 范围：未提交，或相对基准分支。</summary>
+/// <summary>Diff scope: uncommitted, or relative to the base branch.</summary>
 public enum DiffScope
 {
-    /// <summary>相对 HEAD。</summary>
+    /// <summary>Relative to HEAD.</summary>
     Uncommitted,
 
-    /// <summary>相对基准分支分叉点。</summary>
+    /// <summary>Relative to the fork point from the base branch.</summary>
     Base,
 }
 
-/// <summary>diff 行类型。</summary>
+/// <summary>Kind of diff line.</summary>
 public enum DiffLineKind
 {
-    /// <summary>上下文行。</summary>
+    /// <summary>Context line.</summary>
     Context,
 
-    /// <summary>新增行。</summary>
+    /// <summary>Added line.</summary>
     Added,
 
-    /// <summary>删除行。</summary>
+    /// <summary>Removed line.</summary>
     Removed,
 }
 
-/// <summary>diff 中的一行。</summary>
-/// <param name="Kind">行类型。</param>
-/// <param name="OldNumber">旧文件行号。</param>
-/// <param name="NewNumber">新文件行号。</param>
-/// <param name="Text">不含前缀符号的内容。</param>
+/// <summary>A line in a diff.</summary>
+/// <param name="Kind">Line kind.</param>
+/// <param name="OldNumber">Line number in the old file.</param>
+/// <param name="NewNumber">Line number in the new file.</param>
+/// <param name="Text">Content without the prefix character.</param>
 public sealed record DiffLine(DiffLineKind Kind, int? OldNumber, int? NewNumber, string Text);
 
-/// <summary>diff 块。</summary>
-/// <param name="Header">@@ 行。</param>
-/// <param name="Lines">块内各行。</param>
+/// <summary>A diff hunk.</summary>
+/// <param name="Header">The @@ line.</param>
+/// <param name="Lines">Lines of the hunk.</param>
 public sealed record DiffHunk(string Header, IReadOnlyList<DiffLine> Lines);
 
-/// <summary>单个文件的 diff。</summary>
-/// <param name="Path">相对路径。</param>
-/// <param name="IsBinary">是否二进制。</param>
-/// <param name="IsTruncated">是否因过大被截断。</param>
-/// <param name="Hunks">各 diff 块。</param>
+/// <summary>Diff of a single file.</summary>
+/// <param name="Path">Relative path.</param>
+/// <param name="IsBinary">Whether the file is binary.</param>
+/// <param name="IsTruncated">Whether the diff was cut off for being too large.</param>
+/// <param name="Hunks">Diff hunks.</param>
 public sealed record FileDiff(string Path, bool IsBinary, bool IsTruncated, IReadOnlyList<DiffHunk> Hunks);

@@ -4,14 +4,14 @@ using GitWorktreeMonitor.Contracts;
 
 namespace GitWorktreeMonitor.Core.Monitoring;
 
-/// <summary>把事件分发给各订阅者；订阅者跟不上时丢弃积压并补发全量状态。</summary>
+/// <summary>Fans events out to subscribers; a slow subscriber loses its backlog and gets the full state instead.</summary>
 public sealed class EventBroadcaster(Func<IReadOnlyList<RepositorySnapshot>> snapshot)
 {
     private const int Capacity = 1000;
     private readonly Lock _gate = new();
     private readonly List<Channel<MonitorEvent>> _subscribers = [];
 
-    /// <summary>发布事件。</summary>
+    /// <summary>Publishes an event.</summary>
     public void Publish(MonitorEvent item)
     {
         lock (_gate)
@@ -30,7 +30,7 @@ public sealed class EventBroadcaster(Func<IReadOnlyList<RepositorySnapshot>> sna
         }
     }
 
-    /// <summary>结束全部订阅。</summary>
+    /// <summary>Ends all subscriptions.</summary>
     public void Complete()
     {
         lock (_gate)
@@ -40,7 +40,7 @@ public sealed class EventBroadcaster(Func<IReadOnlyList<RepositorySnapshot>> sna
         }
     }
 
-    /// <summary>订阅事件，第一个事件为全量状态。</summary>
+    /// <summary>Subscribes to events; the first one is the full state.</summary>
     public async IAsyncEnumerable<MonitorEvent> SubscribeAsync([EnumeratorCancellation] CancellationToken ct)
     {
         var channel = Channel.CreateBounded<MonitorEvent>(Capacity);

@@ -2,16 +2,16 @@ using GitWorktreeMonitor.Contracts;
 
 namespace GitWorktreeMonitor.Server.Api;
 
-/// <summary>添加仓库的请求。</summary>
+/// <summary>Request to add a repository.</summary>
 public sealed record AddRepositoryRequest(string? Path);
 
-/// <summary>设置基准分支的请求。</summary>
+/// <summary>Request to set the base branch.</summary>
 public sealed record SetBaseBranchRequest(string? BaseBranch);
 
-/// <summary>HTTP 接口，只做参数转换，业务都在 <see cref="IMonitorService"/>。</summary>
+/// <summary>HTTP API; only converts parameters, all logic lives in <see cref="IMonitorService"/>.</summary>
 public static class Endpoints
 {
-    /// <summary>注册全部接口。</summary>
+    /// <summary>Maps all endpoints.</summary>
     public static void MapMonitorApi(this IEndpointRouteBuilder app)
     {
         var api = app.MapGroup("/api");

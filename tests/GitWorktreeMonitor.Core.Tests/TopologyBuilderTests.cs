@@ -8,7 +8,7 @@ public class TopologyBuilderTests
 {
     private readonly List<CommitNode> _commits = [];
 
-    // 追加一段线性提交：parent → shas[0] → shas[1] → ...
+    // Appends a linear run of commits: parent -> shas[0] -> shas[1] -> ...
     private void Chain(string? parent, params string[] shas)
     {
         foreach (var sha in shas)

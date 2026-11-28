@@ -2,12 +2,12 @@ using GitWorktreeMonitor.Contracts;
 
 namespace GitWorktreeMonitor.Core.Monitoring;
 
-/// <summary>对比前后两次快照得出时间线条目。</summary>
+/// <summary>Derives timeline entries by comparing two snapshots.</summary>
 public static class SnapshotDiffer
 {
     private const int BulkThreshold = 20;
 
-    /// <summary>首次快照只建立基线，不产生条目。</summary>
+    /// <summary>The first snapshot only sets the baseline and yields no entries.</summary>
     public static IReadOnlyList<ActivityEntry> Diff(RepositorySnapshot? previous, RepositorySnapshot current, DateTimeOffset now)
     {
         if (previous is null)
@@ -58,14 +58,14 @@ public static class SnapshotDiffer
             AddFiles(worktree, ActivityKind.FileChanged, changed);
             AddFiles(worktree, ActivityKind.FileModified, modified);
 
-            // 提交或切换分支后文件离开列表不算撤销；列表被截断时无法判断
+            // Files leaving the list after a commit or branch switch are not reverts; a truncated list cannot tell
             if (headChanged || branchChanged || worktree.OmittedFiles > 0)
                 continue;
 
             AddFiles(worktree, ActivityKind.FileReverted, oldFiles.Keys.Select(path => (path, "")).ToList());
         }
 
-        // 安装依赖之类的批量变化合并成一条，否则会把有用的历史挤出时间线
+        // Collapse bulk changes such as a dependency install, which would push useful history out of the timeline
         void AddFiles(WorktreeSnapshot worktree, ActivityKind kind, List<(string Path, string Detail)> files)
         {
             if (files.Count > BulkThreshold)
