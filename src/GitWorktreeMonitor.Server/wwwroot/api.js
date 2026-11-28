@@ -1,0 +1,40 @@
+async function request(url, method = 'GET', body) {
+  const response = await fetch(url, {
+    method,
+    headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const text = await response.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch { /* 非 JSON 响应 */ }
+  if (!response.ok) {
+    const error = new Error(data?.error ?? `请求失败（${response.status}）`);
+    error.status = response.status;
+    throw error;
+  }
+  return data;
+}
+
+const id = encodeURIComponent;
+
+export const addRepository = path => request('/api/repos', 'POST', { path });
+export const removeRepository = repo => request(`/api/repos/${id(repo)}`, 'DELETE');
+export const setBaseBranch = (repo, baseBranch) => request(`/api/repos/${id(repo)}`, 'PATCH', { baseBranch });
+export const getTimeline = repo => request(`/api/repos/${id(repo)}/timeline?limit=300`);
+export const getDiff = (worktree, path, scope) =>
+  request(`/api/worktrees/${id(worktree)}/diff?${new URLSearchParams({ path, scope })}`);
+export const getSettings = () => request('/api/settings');
+export const saveSettings = settings => request('/api/settings', 'PUT', settings);
+
+export function connectEvents(handlers) {
+  const source = new EventSource('/api/events');
+  source.onopen = () => handlers.connection(true);
+  source.onerror = () => {
+    handlers.connection(false);
+    // 浏览器放弃重连时（如服务返回错误状态）自己重建
+    if (source.readyState === EventSource.CLOSED) setTimeout(() => connectEvents(handlers), 3000);
+  };
+  for (const name of ['sync', 'repository', 'removed', 'activity', 'alert']) {
+    source.addEventListener(name, event => handlers[name](JSON.parse(event.data)));
+  }
+}

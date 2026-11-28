@@ -1,0 +1,289 @@
+import * as api from './api.js';
+import { el, relativeTime, worktreeLabel } from './dom.js';
+import { renderDiff } from './diff.js';
+import * as notify from './notify.js';
+import { renderTopology } from './topology.js';
+import { renderCards, renderFiles, renderSidebar, renderTimeline } from './views.js';
+
+const $ = selector => document.querySelector(selector);
+
+const state = {
+  repos: [],
+  repoId: localStorage.getItem('gwm.repo'),
+  tab: localStorage.getItem('gwm.tab') ?? 'cards',
+  worktreeId: null,
+  scope: 'uncommitted',
+  path: null,
+  timeline: [],
+  timelineRepo: null,
+  diffKey: null,
+  diffTarget: null,
+};
+
+const currentRepo = () => state.repos.find(r => r.id === state.repoId);
+const currentWorktree = () => currentRepo()?.worktrees.find(w => w.id === state.worktreeId);
+
+// 没有基准分支时“相对基准”视图不可用
+function currentScope() {
+  const worktree = currentWorktree();
+  return state.scope === 'base' && currentRepo()?.baseBranch && worktree?.ahead !== null ? 'base' : 'uncommitted';
+}
+
+const actions = {
+  currentRepo,
+  currentScope,
+  selectRepo(id) {
+    state.repoId = id;
+    state.worktreeId = state.path = null;
+    localStorage.setItem('gwm.repo', id);
+    $('#repo-error').hidden = true;
+    render();
+  },
+  selectWorktree(id) {
+    if (state.worktreeId !== id) state.path = null;
+    state.worktreeId = id;
+    render();
+  },
+  selectScope(scope) {
+    state.scope = scope;
+    render();
+  },
+  selectFile(path) {
+    state.path = path;
+    render();
+  },
+  openEntry(entry) {
+    if (!currentRepo()?.worktrees.some(w => w.id === entry.worktreeId)) return;
+    state.worktreeId = entry.worktreeId;
+    state.path = entry.path;
+    if (entry.path) state.scope = 'uncommitted';
+    // 已提交的文件只能在“相对基准”里看到
+    const worktree = currentWorktree();
+    if (entry.path && !worktree.uncommitted.some(f => f.path === entry.path)
+        && worktree.sinceBase.some(f => f.path === entry.path)) state.scope = 'base';
+    render();
+  },
+  entryLabel(entry) {
+    const worktree = currentRepo()?.worktrees.find(w => w.id === entry.worktreeId);
+    return worktree ? worktreeLabel(worktree) : entry.worktreeName;
+  },
+};
+
+function render() {
+  if (!currentRepo() && state.repos.length > 0) {
+    state.repoId = state.repos[0].id;
+    state.worktreeId = state.path = null;
+  }
+  const repo = currentRepo();
+  if (repo && !currentWorktree()) {
+    state.worktreeId = repo.worktrees[0]?.id ?? null;
+    state.path = null;
+  }
+
+  renderSidebar($('#repo-list'), state, actions);
+  $('#empty').hidden = state.repos.length > 0;
+  $('#content').hidden = !repo;
+  $('#repo-settings').hidden = !repo;
+
+  loadTimeline();
+  renderTimeline($('#timeline'), state, actions);
+  if (!repo) return;
+
+  const input = $('#base-branch');
+  if (document.activeElement !== input) input.value = repo.baseBranch ?? '';
+  $('#repo-banner').hidden = !repo.error;
+  $('#repo-banner').textContent = repo.error ?? '';
+  for (const button of document.querySelectorAll('[data-tab]')) {
+    button.classList.toggle('selected', button.dataset.tab === state.tab);
+  }
+
+  if (state.tab === 'topology') renderTopology($('#overview'), repo, state.worktreeId, actions.selectWorktree);
+  else renderCards($('#overview'), state, actions);
+  renderFiles($('#files'), state, actions);
+  updateDiff();
+}
+
+function mergeTimeline(entries) {
+  const byId = new Map(state.timeline.map(e => [e.id, e]));
+  for (const entry of entries) {
+    const old = byId.get(entry.id);
+    if (!old || new Date(entry.time) >= new Date(old.time)) byId.set(entry.id, entry);
+  }
+  state.timeline = [...byId.values()].sort((a, b) => new Date(b.time) - new Date(a.time)).slice(0, 300);
+}
+
+async function loadTimeline() {
+  if (state.timelineRepo === state.repoId) return;
+  const repo = state.repoId;
+  state.timelineRepo = repo;
+  state.timeline = [];
+  if (!currentRepo()) return;
+  try {
+    const entries = await api.getTimeline(repo);
+    if (state.repoId !== repo) return;
+    mergeTimeline(entries);
+    renderTimeline($('#timeline'), state, actions);
+  } catch {
+    state.timelineRepo = null;
+  }
+}
+
+function showDiffMessage(text) {
+  $('#diff').replaceChildren(el('p', { class: 'muted' }, text));
+}
+
+async function updateDiff() {
+  const worktree = currentWorktree();
+  const scope = currentScope();
+  const file = (scope === 'base' ? worktree?.sinceBase : worktree?.uncommitted)?.find(f => f.path === state.path);
+  if (!file) {
+    state.diffKey = state.diffTarget = null;
+    showDiffMessage(state.path ? '该文件已不在当前改动列表中。' : '选择一个文件查看改动。');
+    return;
+  }
+
+  // 只有文件内容、范围或基准变化时才重新请求
+  const target = [worktree.id, scope, file.path].join('\n');
+  const key = [target, file.fingerprint, currentRepo().baseBranch, worktree.headSha].join('\n');
+  if (key === state.diffKey) return;
+  state.diffKey = key;
+  const container = $('#diff');
+  if (state.diffTarget !== target) {
+    state.diffTarget = target;
+    showDiffMessage('正在读取…');
+    container.scrollTop = 0;
+  }
+
+  try {
+    const diff = await api.getDiff(worktree.id, file.path, scope);
+    if (state.diffKey !== key) return;
+    const { scrollTop, scrollLeft } = container;
+    renderDiff(container, diff);
+    container.scrollTo(scrollLeft, scrollTop);
+  } catch (error) {
+    if (state.diffKey !== key) return;
+    state.diffKey = null;
+    showDiffMessage(error.status === 404 ? '该文件已不在当前改动列表中。' : error.message);
+  }
+}
+
+// 表单提交的公共处理：清除旧错误、显示新错误
+async function attempt(errorSelector, work) {
+  const message = $(errorSelector);
+  message.hidden = true;
+  try {
+    await work();
+  } catch (error) {
+    message.textContent = error.message;
+    message.hidden = false;
+  }
+}
+
+function upsert(repo) {
+  const index = state.repos.findIndex(r => r.id === repo.id);
+  if (index < 0) state.repos.push(repo);
+  else state.repos[index] = repo;
+}
+
+function setUpControls() {
+  $('#add-form').addEventListener('submit', event => {
+    event.preventDefault();
+    attempt('#add-error', async () => {
+      const repo = await api.addRepository($('#add-path').value);
+      $('#add-path').value = '';
+      upsert(repo);
+      actions.selectRepo(repo.id);
+    });
+  });
+
+  $('#repo-settings').addEventListener('submit', event => {
+    event.preventDefault();
+    attempt('#repo-error', async () => {
+      const repo = await api.setBaseBranch(state.repoId, $('#base-branch').value.trim() || null);
+      $('#base-branch').blur();
+      upsert(repo);
+      state.timelineRepo = null;
+      render();
+    });
+  });
+
+  $('#remove-repo').addEventListener('click', () => {
+    const repo = currentRepo();
+    if (repo && confirm(`停止监控“${repo.name}”并删除它的时间线？仓库文件不受影响。`)) {
+      attempt('#repo-error', () => api.removeRepository(repo.id));
+    }
+  });
+
+  for (const button of document.querySelectorAll('[data-tab]')) {
+    button.addEventListener('click', () => {
+      state.tab = button.dataset.tab;
+      localStorage.setItem('gwm.tab', state.tab);
+      render();
+    });
+  }
+
+  $('#idle-minutes').addEventListener('change', event => {
+    attempt('#settings-error', () => api.saveSettings({ idleMinutes: Number(event.target.value) || 0 }));
+  });
+  attempt('#settings-error', async () => {
+    $('#idle-minutes').value = (await api.getSettings()).idleMinutes;
+  });
+
+  const prefs = notify.loadPrefs();
+  for (const box of document.querySelectorAll('[data-pref]')) {
+    box.checked = prefs[box.dataset.pref];
+    box.addEventListener('change', () => {
+      prefs[box.dataset.pref] = box.checked;
+      notify.savePrefs(prefs);
+    });
+  }
+
+  const showPermission = () => {
+    $('#notify-status').textContent = notify.permissionText();
+    $('#enable-notifications').hidden = !notify.canRequest();
+  };
+  $('#enable-notifications').addEventListener('click', async () => {
+    await notify.requestPermission();
+    showPermission();
+  });
+  showPermission();
+}
+
+setUpControls();
+render();
+
+api.connectEvents({
+  connection(connected) {
+    $('#disconnected').hidden = connected;
+  },
+  sync(event) {
+    state.repos = event.repositories;
+    // 重连期间可能漏掉条目，重新拉取时间线
+    state.timelineRepo = null;
+    render();
+  },
+  repository(event) {
+    upsert(event.repository);
+    render();
+  },
+  removed(event) {
+    state.repos = state.repos.filter(r => r.id !== event.repositoryId);
+    render();
+  },
+  activity(event) {
+    if (event.entry.repositoryId !== state.timelineRepo) return;
+    mergeTimeline([event.entry]);
+    renderTimeline($('#timeline'), state, actions);
+  },
+  alert(event) {
+    notify.handleAlert(event.alert, alert => {
+      if (!state.repos.some(r => r.id === alert.repositoryId)) return;
+      actions.selectRepo(alert.repositoryId);
+      if (alert.worktreeId) actions.selectWorktree(alert.worktreeId);
+    });
+  },
+});
+
+setInterval(() => {
+  for (const node of document.querySelectorAll('[data-time]')) node.textContent = relativeTime(node.dataset.time);
+}, 1000);

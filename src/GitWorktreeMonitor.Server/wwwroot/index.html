@@ -1,1 +1,71 @@
-<!doctype html><meta charset="utf-8"><title>Git Worktree Monitor</title>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Git Worktree Monitor</title>
+  <link rel="icon" href="favicon.svg">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <div id="disconnected" class="banner" hidden>连接已断开，正在重连…</div>
+  <div class="layout">
+    <aside class="sidebar">
+      <h1>Worktree Monitor</h1>
+      <ul id="repo-list" class="repo-list"></ul>
+
+      <form id="add-form" class="stack">
+        <label for="add-path">添加仓库</label>
+        <input id="add-path" type="text" placeholder="仓库或任一 worktree 的路径" autocomplete="off" spellcheck="false">
+        <button type="submit">添加</button>
+        <p id="add-error" class="error" hidden></p>
+      </form>
+
+      <form id="repo-settings" class="stack" hidden>
+        <label for="base-branch">当前仓库的基准分支</label>
+        <input id="base-branch" type="text" placeholder="留空自动探测" autocomplete="off" spellcheck="false">
+        <button type="submit">应用</button>
+        <button type="button" id="remove-repo" class="danger">移除此仓库</button>
+        <p id="repo-error" class="error" hidden></p>
+      </form>
+
+      <section class="stack">
+        <label for="idle-minutes">静默多少分钟后提醒</label>
+        <input id="idle-minutes" type="number" min="1" max="240">
+        <p id="settings-error" class="error" hidden></p>
+      </section>
+
+      <section class="stack">
+        <strong>浏览器通知</strong>
+        <label class="check"><input type="checkbox" data-pref="newCommit">新提交</label>
+        <label class="check"><input type="checkbox" data-pref="newOverlap">新的重叠文件</label>
+        <label class="check"><input type="checkbox" data-pref="idle">活跃后静默</label>
+        <button type="button" id="enable-notifications">开启通知权限</button>
+        <p id="notify-status" class="muted"></p>
+      </section>
+    </aside>
+
+    <main class="main">
+      <p id="empty" class="empty" hidden>还没有监控任何仓库。请在左侧输入路径添加。</p>
+      <div id="content" hidden>
+        <p id="repo-banner" class="error" hidden></p>
+        <nav class="tabs">
+          <button type="button" data-tab="cards">卡片</button>
+          <button type="button" data-tab="topology">关系图</button>
+        </nav>
+        <section id="overview" class="overview"></section>
+        <section class="detail">
+          <div id="files" class="files"></div>
+          <div id="diff" class="diff"></div>
+        </section>
+      </div>
+    </main>
+
+    <aside class="timeline">
+      <h2>时间线</h2>
+      <ol id="timeline"></ol>
+    </aside>
+  </div>
+</body>
+</html>
