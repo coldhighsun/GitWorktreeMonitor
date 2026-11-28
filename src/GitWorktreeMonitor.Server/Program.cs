@@ -36,11 +36,7 @@ builder.Services.AddWorktreeMonitor(options =>
         options.DataDirectory = Path.GetFullPath(dataDirectory);
 });
 builder.Services.ConfigureHttpJsonOptions(options =>
-{
-    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
-    // Each level of the fork tree takes two JSON levels, so the default depth of 64 is not enough
-    options.SerializerOptions.MaxDepth = 512;
-});
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
 
 var app = builder.Build();
 var files = new ManifestEmbeddedFileProvider(typeof(Program).Assembly, "wwwroot");

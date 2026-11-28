@@ -4,7 +4,7 @@ import { renderDiff } from './diff.js';
 import { formatText, setLanguage, t, translatePage } from './i18n.js';
 import * as notify from './notify.js';
 import { setUpTimelineResizer } from './resize.js';
-import { renderTopology } from './topology.js';
+import { renderRuler } from './ruler.js';
 import { renderCards, renderFiles, renderSidebar, renderTimeline } from './views.js';
 
 const $ = selector => document.querySelector(selector);
@@ -111,7 +111,7 @@ function render() {
     button.classList.toggle('selected', button.dataset.tab === state.tab);
   }
 
-  if (state.tab === 'topology') renderTopology($('#overview'), repo, state.worktreeId, actions.selectWorktree);
+  if (state.tab === 'topology') renderRuler($('#overview'), repo, state.worktreeId, actions.selectWorktree);
   else renderCards($('#overview'), state, actions);
   renderFiles($('#files'), state, actions);
   updateDiff();

@@ -6,6 +6,26 @@ namespace GitWorktreeMonitor.Core.Monitoring;
 /// <summary>A commit the fork tree must keep: a worktree HEAD or the base branch tip.</summary>
 public sealed record TopologyTip(string Sha, string? WorktreeId, bool IsBase);
 
+/// <summary>A node of the fork tree.</summary>
+/// <param name="Sha">Commit id.</param>
+/// <param name="Subject">Commit subject.</param>
+/// <param name="CommitsFromParent">Commits between this node and its parent; 0 for a root.</param>
+/// <param name="WorktreeIds">Worktrees whose HEAD is this commit.</param>
+/// <param name="IsBaseHead">Whether this is the tip of the base branch.</param>
+/// <param name="IsOnTrunk">Whether it lies on the base branch trunk.</param>
+/// <param name="MergedFrom">Commits merged in within this segment.</param>
+/// <param name="Commits">Commits of the segment up to but excluding the parent, newest (this node) first; empty for a root.</param>
+/// <param name="Children">Child nodes.</param>
+public sealed record TopologyNode(
+    string Sha, string Subject, int CommitsFromParent, IReadOnlyList<string> WorktreeIds,
+    bool IsBaseHead, bool IsOnTrunk, IReadOnlyList<string> MergedFrom, IReadOnlyList<CommitInfo> Commits,
+    IReadOnlyList<TopologyNode> Children);
+
+/// <summary>Fork tree of a repository.</summary>
+/// <param name="Roots">Tree roots.</param>
+/// <param name="UnrelatedWorktreeIds">Worktrees sharing no history with the base branch, or beyond the lookback limit.</param>
+public sealed record Topology(IReadOnlyList<TopologyNode> Roots, IReadOnlyList<string> UnrelatedWorktreeIds);
+
 /// <summary>Builds a tree of only tips and fork points along first-parent chains.</summary>
 public static class TopologyBuilder
 {

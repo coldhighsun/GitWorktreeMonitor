@@ -144,7 +144,7 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
 
         return new RepositorySnapshot(
             Config.Id, DisplayName(root), root, baseBranch,
-            worktrees, ConflictDetector.Find(worktrees), _topology, null);
+            worktrees, ConflictDetector.Find(worktrees), RulerBuilder.Build(_topology, worktrees, baseBranch), null);
     }
 
     private async Task UpdateTopologyAsync(
@@ -206,7 +206,7 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
     {
         _snapshot = next;
         // Lists inside records are not compared structurally, so compare the serialized form
-        var serialized = JsonSerializer.Serialize(next, new JsonSerializerOptions { MaxDepth = 512 });
+        var serialized = JsonSerializer.Serialize(next);
         if (serialized == _published)
             return;
 
@@ -303,7 +303,7 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
     }
 
     private RepositorySnapshot Empty(UiText? error) =>
-        new(Config.Id, DisplayName(Config.Path), Config.Path, null, [], [], new Topology([], []), error);
+        new(Config.Id, DisplayName(Config.Path), Config.Path, null, [], [], new Ruler([], [], [], [], []), error);
 
     // Bare repository directories are often named proj.git, or are .git / .bare inside the project folder
     private static string DisplayName(string path)

@@ -66,25 +66,50 @@ public sealed record WorktreeSnapshot(
 /// <param name="WorktreeIds">Worktrees that changed it.</param>
 public sealed record Overlap(string Path, IReadOnlyList<string> WorktreeIds);
 
-/// <summary>A node of the fork tree.</summary>
-/// <param name="Sha">Commit id.</param>
-/// <param name="Subject">Commit subject.</param>
-/// <param name="CommitsFromParent">Commits between this node and its parent; 0 for a root.</param>
-/// <param name="WorktreeIds">Worktrees whose HEAD is this commit.</param>
-/// <param name="IsBaseHead">Whether this is the tip of the base branch.</param>
-/// <param name="IsOnTrunk">Whether it lies on the base branch trunk.</param>
-/// <param name="MergedFrom">Commits merged in within this segment.</param>
-/// <param name="Commits">Commits of the segment up to but excluding the parent, newest (this node) first; empty for a root.</param>
-/// <param name="Children">Child nodes.</param>
-public sealed record TopologyNode(
-    string Sha, string Subject, int CommitsFromParent, IReadOnlyList<string> WorktreeIds,
-    bool IsBaseHead, bool IsOnTrunk, IReadOnlyList<string> MergedFrom, IReadOnlyList<CommitInfo> Commits,
-    IReadOnlyList<TopologyNode> Children);
+/// <summary>How a worktree HEAD relates to the base branch.</summary>
+public enum BaseRelation
+{
+    /// <summary>Neither ahead nor behind.</summary>
+    Synced,
 
-/// <summary>Fork tree of a repository.</summary>
-/// <param name="Roots">Tree roots.</param>
-/// <param name="UnrelatedWorktreeIds">Worktrees sharing no history with the base branch, or beyond the lookback limit.</param>
-public sealed record Topology(IReadOnlyList<TopologyNode> Roots, IReadOnlyList<string> UnrelatedWorktreeIds);
+    /// <summary>Only ahead, so the base branch can fast-forward to it.</summary>
+    FastForward,
+
+    /// <summary>Both ahead and behind, so it needs a rebase.</summary>
+    Diverged,
+
+    /// <summary>Only behind: already contained in the base branch.</summary>
+    Behind,
+}
+
+/// <summary>A position on the base branch axis: its tip or a commit that lanes fork from.</summary>
+/// <param name="Sha">Commit id.</param>
+/// <param name="CommitsToTip">First-parent commits between this position and the tip of the base branch.</param>
+public sealed record RulerStop(string Sha, int CommitsToTip);
+
+/// <summary>A row of the ruler: the worktrees sharing one HEAD.</summary>
+/// <param name="Sha">HEAD commit id.</param>
+/// <param name="WorktreeIds">Worktrees whose HEAD is this commit.</param>
+/// <param name="ForkSha">Stop where the lane leaves the base branch; equals <paramref name="Sha"/> when HEAD is on it.</param>
+/// <param name="Commits">First-parent commits from HEAD down to but excluding the fork, newest first.</param>
+/// <param name="MergedFrom">Commits merged in along the lane.</param>
+/// <param name="StackedOnSha">HEAD of the nearest other lane this one is built on.</param>
+/// <param name="Ahead">Commits ahead of the base branch.</param>
+/// <param name="Behind">Commits behind the base branch.</param>
+/// <param name="Relation">Relation to the base branch; null when the counts are unknown.</param>
+public sealed record Lane(
+    string Sha, IReadOnlyList<string> WorktreeIds, string ForkSha, IReadOnlyList<CommitInfo> Commits,
+    IReadOnlyList<string> MergedFrom, string? StackedOnSha, int? Ahead, int? Behind, BaseRelation? Relation);
+
+/// <summary>Linear relation between the base branch and the worktrees.</summary>
+/// <param name="BaseWorktreeIds">Worktrees that have the base branch checked out at its tip.</param>
+/// <param name="Stops">Positions on the base branch, oldest first and the tip last; empty without a base branch.</param>
+/// <param name="BaseCommits">Base branch commits after the oldest stop, newest first.</param>
+/// <param name="Lanes">Rows ordered from the newest fork to the oldest; stacked lanes follow the lane they build on.</param>
+/// <param name="UnrelatedWorktreeIds">Worktrees that cannot be placed: no commit, no shared history, no base branch, or beyond the lookback limit.</param>
+public sealed record Ruler(
+    IReadOnlyList<string> BaseWorktreeIds, IReadOnlyList<RulerStop> Stops, IReadOnlyList<CommitInfo> BaseCommits,
+    IReadOnlyList<Lane> Lanes, IReadOnlyList<string> UnrelatedWorktreeIds);
 
 /// <summary>Repository snapshot.</summary>
 /// <param name="Id">Repository identifier.</param>
@@ -93,8 +118,8 @@ public sealed record Topology(IReadOnlyList<TopologyNode> Roots, IReadOnlyList<s
 /// <param name="BaseBranch">Effective base branch.</param>
 /// <param name="Worktrees">All worktrees.</param>
 /// <param name="Overlaps">Overlapping changes.</param>
-/// <param name="Topology">Fork tree.</param>
+/// <param name="Ruler">Linear relation to the base branch.</param>
 /// <param name="Error">Repository-level error.</param>
 public sealed record RepositorySnapshot(
     string Id, string Name, string Path, string? BaseBranch,
-    IReadOnlyList<WorktreeSnapshot> Worktrees, IReadOnlyList<Overlap> Overlaps, Topology Topology, UiText? Error);
+    IReadOnlyList<WorktreeSnapshot> Worktrees, IReadOnlyList<Overlap> Overlaps, Ruler Ruler, UiText? Error);

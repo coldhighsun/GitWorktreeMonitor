@@ -108,7 +108,7 @@ public sealed class MonitorServiceTests : IAsyncLifetime
         Assert.Equal("repo", repository.Name);
         Assert.Equal("main", repository.BaseBranch);
         Assert.Equal(2, repository.Worktrees.Count);
-        Assert.NotEmpty(repository.Topology.Roots);
+        Assert.NotEmpty(repository.Ruler.Stops);
         Assert.Empty(service.GetTimeline(repository.Id));
     }
 

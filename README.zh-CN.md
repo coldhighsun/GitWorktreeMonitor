@@ -8,7 +8,7 @@
 - 分支、改动文件、增删行数、领先/落后提交数、最后活动时间
 - 实时 diff，分“未提交”和“相对基准分支”两种范围
 - 活动时间线、跨 worktree 的重叠改动预警、浏览器通知
-- 分叉点树形关系图，逐条列出每一段的提交历史
+- 位置标尺图：基准分支为横轴，每个 worktree 一行，标出分叉位置和“已同步 / 可快进 / 需变基 / 落后”，点开看提交
 - 时间线栏宽度可调：拖动左边缘，双击恢复默认
 
 ## 运行
@@ -72,7 +72,7 @@ diff 不运行外部程序。因此不会与正在工作的 AI 争抢 `index.loc
 |---|---|
 | `GitWorktreeMonitor.Contracts` | 数据类型与 `IMonitorService`，无依赖 |
 | `GitWorktreeMonitor.Git` | 调用 git 并解析输出 |
-| `GitWorktreeMonitor.Core` | 监听、刷新、时间线、预警、关系树、持久化 |
+| `GitWorktreeMonitor.Core` | 监听、刷新、时间线、预警、位置标尺、持久化 |
 | `GitWorktreeMonitor.Server` | HTTP/SSE 接口与网页 |
 
 界面文字在后端以“消息代码 + 参数”（`UiText`）发出，译文集中在

@@ -8,7 +8,7 @@ When AI agents work in several git worktrees at once, watch what is happening in
 - Branch, changed files, added and removed lines, commits ahead and behind, time of last activity
 - Live diffs, either "uncommitted" or "against the base branch"
 - Activity timeline, warnings for changes overlapping across worktrees, browser notifications
-- Tree graph of the fork points, listing the commits of each segment
+- Position ruler: the base branch is the axis and each worktree a row showing where it forked and whether it is in sync, can fast-forward, needs a rebase or is behind; open a row to see its commits
 - Resizable timeline column: drag its left edge, double-click to reset
 
 ## Run
@@ -72,7 +72,7 @@ Dependencies point one way: `Server → Core → Git → Contracts`.
 |---|---|
 | `GitWorktreeMonitor.Contracts` | Data types and `IMonitorService`, no dependencies |
 | `GitWorktreeMonitor.Git` | Runs git and parses its output |
-| `GitWorktreeMonitor.Core` | Watching, refreshing, timeline, alerts, fork tree, persistence |
+| `GitWorktreeMonitor.Core` | Watching, refreshing, timeline, alerts, position ruler, persistence |
 | `GitWorktreeMonitor.Server` | HTTP/SSE API and web page |
 
 User-facing text leaves the backend as a message code with arguments (`UiText`); the translations live in

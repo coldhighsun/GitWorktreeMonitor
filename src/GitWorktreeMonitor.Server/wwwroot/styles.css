@@ -110,24 +110,38 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .diff tr.removed { background: var(--minus-bg); }
 .diff tr.hunk { color: var(--muted); background: var(--selected); }
 
-.topology ol.trunk > li { border-left: 2px solid var(--accent); padding: 4px 0 8px 12px; }
-.topology ul { margin: 4px 0 0 8px; }
-.topology ul li { position: relative; padding: 3px 0 3px 18px; border-left: 1px solid var(--border); }
-.topology ul li::before { content: ""; position: absolute; left: 0; top: 16px; width: 14px; border-top: 1px solid var(--border); }
-.topology ul li:last-child { border-left-color: transparent; }
-.topology ul li:last-child::after { content: ""; position: absolute; left: -1px; top: 0; height: 16px; border-left: 1px solid var(--border); }
-.node { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.chip { display: inline-flex; align-items: center; gap: 6px; }
+.ruler { width: max-content; min-width: 100%; }
+/* Rows touch each other so the guides read as continuous lines; --track is set by ruler.js */
+.row { display: grid; grid-template-columns: 22px 160px 180px var(--track); column-gap: 6px; min-height: 32px; }
+.row > * { align-self: center; }
+.row.gaps { min-height: 18px; }
+.toggle { background: none; border-color: transparent; padding: 0 4px; }
+.label { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; padding: 2px 0; }
+.chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; text-align: left; overflow-wrap: anywhere; }
+.row > .track { position: relative; align-self: stretch; }
+.track > span { position: absolute; top: 50%; }
+.track > .guide { top: 0; bottom: 0; border-left: 1px solid var(--border); }
+.track > .line { height: 2px; margin-top: -1px; background: var(--muted); }
+.track > .elbow { top: 0; height: 50%; width: 2px; margin-left: -1px; background: var(--muted); }
+.track > .point { width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--muted); }
+.track > .point.hollow { background: var(--bg); border: 2px solid var(--muted); }
+.track > .line.main, .track > .point.main { background: var(--accent); }
+.track > .gap, .track > .more { transform: translateY(-50%); font-size: 11px; color: var(--muted); white-space: nowrap; text-align: center; }
+.status { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.relation { color: var(--muted); }
+.relation.fastForward { color: var(--plus); font-weight: 600; }
+.relation.diverged { color: var(--warn); font-weight: 600; }
 .base { font-weight: 700; color: var(--accent); }
-.fork { font-family: ui-monospace, Consolas, monospace; color: var(--muted); }
+.sha { font-family: ui-monospace, Consolas, monospace; color: var(--muted); }
 .merged { border: 1px dashed var(--muted); border-radius: 4px; padding: 0 6px; font-size: 11px; color: var(--muted); }
 .subject { max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
-.commits { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 2px 0 2px 14px; }
+.commits { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 2px 0 6px 40px; }
 .commit { display: flex; align-items: baseline; gap: 8px; max-width: 100%; font-size: 12px; }
 .commit span { white-space: nowrap; }
 .commit .subject { min-width: 0; }
 .commits button { font-size: 11px; padding: 0 6px; }
-.unrelated { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+/* contain keeps the long message from widening the ruler */
+.unrelated { contain: inline-size; margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .unrelated p { flex-basis: 100%; margin: 0; }
 
 .timeline li + li { border-top: 1px solid var(--border); }

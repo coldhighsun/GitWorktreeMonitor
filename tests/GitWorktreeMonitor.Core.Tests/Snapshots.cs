@@ -18,5 +18,5 @@ internal static class Snapshots
             files ?? [], sinceBase ?? [], 0, null, false, error is null ? null : UiText.Raw(error));
 
     public static RepositorySnapshot Repo(params WorktreeSnapshot[] worktrees) =>
-        new("repo", "repo", "/r", "main", worktrees, ConflictDetector.Find(worktrees), new Topology([], []), null);
+        new("repo", "repo", "/r", "main", worktrees, ConflictDetector.Find(worktrees), new Ruler([], [], [], [], []), null);
 }
