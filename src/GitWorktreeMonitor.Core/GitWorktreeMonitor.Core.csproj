@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../GitWorktreeMonitor.Git/GitWorktreeMonitor.Git.csproj" />
+  </ItemGroup>
+</Project>

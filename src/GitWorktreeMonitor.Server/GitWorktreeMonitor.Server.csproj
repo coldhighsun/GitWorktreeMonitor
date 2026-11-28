@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <AssemblyName>GitWorktreeMonitor.Server</AssemblyName>
+    <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../GitWorktreeMonitor.Core/GitWorktreeMonitor.Core.csproj" />
+    <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" />
+    <EmbeddedResource Include="wwwroot/**/*" />
+  </ItemGroup>
+</Project>
