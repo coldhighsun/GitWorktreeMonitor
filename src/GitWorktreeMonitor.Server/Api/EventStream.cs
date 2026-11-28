@@ -39,6 +39,6 @@ public static class EventStream
         RepositoryRemoved => new(item, "removed"),
         ActivityRecorded => new(item, "activity"),
         AlertRaised => new(item, "alert"),
-        _ => throw new InvalidOperationException($"未知事件：{item.GetType().Name}"),
+        _ => throw new InvalidOperationException($"Unknown event: {item.GetType().Name}"),
     };
 }

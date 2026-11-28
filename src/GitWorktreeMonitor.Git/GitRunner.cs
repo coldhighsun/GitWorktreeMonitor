@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
+using GitWorktreeMonitor.Contracts;
 
 namespace GitWorktreeMonitor.Git;
 
@@ -8,7 +9,14 @@ namespace GitWorktreeMonitor.Git;
 public sealed record GitResult(int ExitCode, string StdOut, string StdErr, bool Truncated);
 
 /// <summary>git could not be run or failed.</summary>
-public sealed class GitException(string message) : Exception(message);
+public sealed class GitException(UiText text) : Exception(text.ToString())
+{
+    /// <summary>Error description for the client to translate.</summary>
+    public UiText Text { get; } = text;
+
+    /// <summary>The text to show for a failed read; other exceptions keep their own message.</summary>
+    public static UiText TextOf(Exception e) => e is GitException git ? git.Text : UiText.Raw(e.Message);
+}
 
 /// <summary>Runs git read-only: no optional locks and no fsmonitor hook.</summary>
 public sealed class GitRunner(TimeSpan? timeout = null, int maxConcurrency = 4)
@@ -45,7 +53,7 @@ public sealed class GitRunner(TimeSpan? timeout = null, int maxConcurrency = 4)
             {
                 Kill(process);
                 ct.ThrowIfCancellationRequested();
-                throw new GitException($"git 执行超时：{string.Join(' ', args)}");
+                throw new GitException(UiText.Of(TextCodes.GitTimeout, ("command", string.Join(' ', args))));
             }
         }
         finally
@@ -61,7 +69,9 @@ public sealed class GitRunner(TimeSpan? timeout = null, int maxConcurrency = 4)
         var result = await RunAsync(workingDirectory, args, ct);
         return result.ExitCode == 0
             ? result.StdOut
-            : throw new GitException(result.StdErr.Trim() is { Length: > 0 } error ? error : $"git 退出码 {result.ExitCode}");
+            : throw new GitException(result.StdErr.Trim() is { Length: > 0 } error
+                ? UiText.Raw(error)
+                : UiText.Of(TextCodes.GitExit, ("code", result.ExitCode)));
     }
 
     private static Process Start(string workingDirectory, IReadOnlyList<string> args)
@@ -87,11 +97,11 @@ public sealed class GitRunner(TimeSpan? timeout = null, int maxConcurrency = 4)
 
         try
         {
-            return Process.Start(start) ?? throw new GitException("无法启动 git。");
+            return Process.Start(start) ?? throw new GitException(UiText.Of(TextCodes.GitStartFailed));
         }
         catch (Win32Exception e)
         {
-            throw new GitException($"无法启动 git：{e.Message}");
+            throw new GitException(new UiText(TextCodes.GitStartFailed, Cause: UiText.Raw(e.Message)));
         }
     }
 

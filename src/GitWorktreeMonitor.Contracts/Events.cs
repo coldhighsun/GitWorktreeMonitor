@@ -24,5 +24,9 @@ public sealed record ActivityRecorded(ActivityEntry Entry) : MonitorEvent;
 public sealed record AlertRaised(Alert Alert) : MonitorEvent;
 
 /// <summary>An error that can be shown to the user as is.</summary>
-/// <param name="message">Error description.</param>
-public sealed class MonitorException(string message) : Exception(message);
+/// <param name="text">Error description.</param>
+public sealed class MonitorException(UiText text) : Exception(text.ToString())
+{
+    /// <summary>Error description for the client to translate.</summary>
+    public UiText Text { get; } = text;
+}

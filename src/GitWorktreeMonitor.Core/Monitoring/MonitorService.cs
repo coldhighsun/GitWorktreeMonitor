@@ -55,7 +55,7 @@ public sealed class MonitorService : BackgroundService, IMonitorService
         // "Copy as path" in Explorer adds quotes
         var trimmed = path.Trim().Trim('"');
         if (!Directory.Exists(trimmed))
-            throw new MonitorException($"目录不存在：{trimmed}");
+            throw new MonitorException(UiText.Of(TextCodes.RepoDirectoryMissing, ("path", trimmed)));
 
         RepositoryLocation? location;
         try
@@ -64,11 +64,11 @@ public sealed class MonitorService : BackgroundService, IMonitorService
         }
         catch (GitException e)
         {
-            throw new MonitorException($"读取仓库失败：{e.Message}");
+            throw new MonitorException(new UiText(TextCodes.RepoReadFailed, Cause: e.Text));
         }
 
         if (location is null)
-            throw new MonitorException($"不是可监控的 git 仓库（裸仓库需至少有一个 worktree）：{trimmed}");
+            throw new MonitorException(UiText.Of(TextCodes.RepoNotMonitorable, ("path", trimmed)));
 
         await _managing.WaitAsync(ct);
         try
@@ -125,7 +125,7 @@ public sealed class MonitorService : BackgroundService, IMonitorService
 
             var name = string.IsNullOrWhiteSpace(baseBranch) ? null : baseBranch.Trim();
             if (name is not null && await _context.Reader.ResolveCommitAsync(monitor.Snapshot.Path, name, ct) is null)
-                throw new MonitorException($"找不到分支：{name}");
+                throw new MonitorException(UiText.Of(TextCodes.RepoBranchNotFound, ("name", name)));
 
             await monitor.SetBaseBranchAsync(name, ct);
             Save();
@@ -133,7 +133,7 @@ public sealed class MonitorService : BackgroundService, IMonitorService
         }
         catch (GitException e)
         {
-            throw new MonitorException($"读取仓库失败：{e.Message}");
+            throw new MonitorException(new UiText(TextCodes.RepoReadFailed, Cause: e.Text));
         }
         finally
         {
@@ -148,7 +148,7 @@ public sealed class MonitorService : BackgroundService, IMonitorService
     public async Task UpdateSettingsAsync(MonitorSettings settings, CancellationToken ct = default)
     {
         if (settings.IdleMinutes is < 1 or > 240)
-            throw new MonitorException("静默提醒时间需在 1 到 240 分钟之间。");
+            throw new MonitorException(UiText.Of(TextCodes.SettingsIdleRange, ("min", 1), ("max", 240)));
 
         await _managing.WaitAsync(ct);
         try
@@ -185,7 +185,7 @@ public sealed class MonitorService : BackgroundService, IMonitorService
             }
             catch (Exception e) when (e is GitException or IOException or UnauthorizedAccessException)
             {
-                throw new MonitorException($"读取 diff 失败：{e.Message}");
+                throw new MonitorException(new UiText(TextCodes.DiffReadFailed, Cause: GitException.TextOf(e)));
             }
         }
 

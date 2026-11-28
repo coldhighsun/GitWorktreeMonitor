@@ -78,10 +78,16 @@ public sealed class MonitorServiceTests : IAsyncLifetime
         var bare = Directory.CreateDirectory(Path.Combine(_repo.Container, "bare.git")).FullName;
         await _repo.GitAsync(bare, "init", "--bare");
 
-        foreach (var path in new[] { Path.Combine(_repo.Container, "nope"), plain, bare, "  " })
+        foreach (var (path, code) in new[]
+        {
+            (Path.Combine(_repo.Container, "nope"), "repo.directoryMissing"),
+            (plain, "repo.notMonitorable"),
+            (bare, "repo.notMonitorable"),
+            ("  ", "repo.directoryMissing"),
+        })
         {
             var error = await Assert.ThrowsAsync<MonitorException>(() => service.AddRepositoryAsync(path, Ct));
-            Assert.NotEmpty(error.Message);
+            Assert.Equal(code, error.Text.Code);
         }
 
         Assert.Empty(service.GetRepositories());

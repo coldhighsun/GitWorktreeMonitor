@@ -72,15 +72,15 @@ public sealed class ApiTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("C:/definitely/not/here")]
-    [InlineData("")]
-    [InlineData(null)]
-    public async Task Add_Invalid_Returns400WithError(string? path)
+    [InlineData("C:/definitely/not/here", "repo.directoryMissing")]
+    [InlineData("", "repo.pathRequired")]
+    [InlineData(null, "repo.pathRequired")]
+    public async Task Add_Invalid_Returns400WithError(string? path, string code)
     {
         var response = await _client.PostAsJsonAsync("/api/repos", new { path }, Ct);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.NotEmpty((await JsonAsync(response)).GetProperty("error").GetString()!);
+        Assert.Equal(code, (await JsonAsync(response)).GetProperty("error").GetProperty("code").GetString());
     }
 
     [Theory]

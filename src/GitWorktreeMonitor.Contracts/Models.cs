@@ -59,7 +59,7 @@ public sealed record WorktreeSnapshot(
     string Id, string Path, string Name, string? Branch, string? HeadSha, bool IsMain, bool IsMissing,
     int? Ahead, int? Behind, CommitInfo? Head,
     IReadOnlyList<FileChange> Uncommitted, IReadOnlyList<FileChange> SinceBase,
-    int OmittedFiles, DateTimeOffset? LastActivity, bool IsActive, string? Error);
+    int OmittedFiles, DateTimeOffset? LastActivity, bool IsActive, UiText? Error);
 
 /// <summary>A path changed by more than one worktree.</summary>
 /// <param name="Path">Relative path.</param>
@@ -95,4 +95,4 @@ public sealed record Topology(IReadOnlyList<TopologyNode> Roots, IReadOnlyList<s
 /// <param name="Error">Repository-level error.</param>
 public sealed record RepositorySnapshot(
     string Id, string Name, string Path, string? BaseBranch,
-    IReadOnlyList<WorktreeSnapshot> Worktrees, IReadOnlyList<Overlap> Overlaps, Topology Topology, string? Error);
+    IReadOnlyList<WorktreeSnapshot> Worktrees, IReadOnlyList<Overlap> Overlaps, Topology Topology, UiText? Error);

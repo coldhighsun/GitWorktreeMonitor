@@ -103,7 +103,7 @@ public sealed class RepositoryReader(GitRunner git)
         }
         catch (Exception e) when (e is GitException or IOException or UnauthorizedAccessException)
         {
-            return Directory.Exists(path) ? empty with { Error = e.Message } : empty with { IsMissing = true };
+            return Directory.Exists(path) ? empty with { Error = GitException.TextOf(e) } : empty with { IsMissing = true };
         }
     }
 
@@ -151,7 +151,7 @@ public sealed class RepositoryReader(GitRunner git)
         // --no-index exits with 1 when there are differences
         var failed = result.ExitCode != 0 && !(change.Kind == ChangeKind.Untracked && result.ExitCode == 1);
         return failed
-            ? throw new GitException(result.StdErr.Trim())
+            ? throw new GitException(UiText.Raw(result.StdErr.Trim()))
             : DiffParser.Parse(change.Path, result.StdOut, result.Truncated);
     }
 

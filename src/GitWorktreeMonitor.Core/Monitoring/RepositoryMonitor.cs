@@ -85,7 +85,7 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
             {
                 // Keep the previous content and only flag the error, so a failed read is not taken for removed worktrees
                 _location = null;
-                Publish(_snapshot with { Error = e.Message });
+                Publish(_snapshot with { Error = GitException.TextOf(e) });
                 SyncWatchers(_snapshot.Worktrees);
                 return;
             }
@@ -120,7 +120,7 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
         var reader = _context.Reader;
         // Locate the repository once; locate it again after a failed read
         var location = _location ??= await reader.LocateAsync(Config.Path, ct)
-            ?? throw new GitException($"仓库不可用：{Config.Path}");
+            ?? throw new GitException(UiText.Of(TextCodes.RepoUnavailable, ("path", Config.Path)));
         _commonDir = location.CommonDir;
 
         var root = location.Anchor;
@@ -302,7 +302,7 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
         }
     }
 
-    private RepositorySnapshot Empty(string? error) =>
+    private RepositorySnapshot Empty(UiText? error) =>
         new(Config.Id, DisplayName(Config.Path), Config.Path, null, [], [], new Topology([], []), error);
 
     // Bare repository directories are often named proj.git, or are .git / .bare inside the project folder

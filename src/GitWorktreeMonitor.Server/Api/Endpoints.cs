@@ -23,7 +23,7 @@ public static class Endpoints
             }
             catch (MonitorException e)
             {
-                return Error(e.Message);
+                return Error(e.Text);
             }
         });
 
@@ -32,7 +32,7 @@ public static class Endpoints
         api.MapPost("/repos", async (AddRepositoryRequest request, IMonitorService monitor, CancellationToken ct) =>
         {
             if (string.IsNullOrWhiteSpace(request.Path))
-                return Error("请输入仓库路径。");
+                return Error(UiText.Of(TextCodes.RepoPathRequired));
 
             var repository = await monitor.AddRepositoryAsync(request.Path, ct);
             return Results.Created($"/api/repos/{repository.Id}", repository);
@@ -53,7 +53,7 @@ public static class Endpoints
         {
             var parsed = DiffScope.Uncommitted;
             if (scope is not null && (!Enum.TryParse(scope, true, out parsed) || !Enum.IsDefined(parsed)))
-                return Error("无效的 diff 范围。");
+                return Error(UiText.Of(TextCodes.DiffInvalidScope));
 
             return await monitor.GetDiffAsync(id, path, parsed, ct) is { } diff ? Results.Ok(diff) : Results.NotFound();
         });
@@ -69,5 +69,5 @@ public static class Endpoints
         api.MapGet("/events", EventStream.Handle);
     }
 
-    private static IResult Error(string message) => Results.BadRequest(new { error = message });
+    private static IResult Error(UiText text) => Results.BadRequest(new { error = text });
 }
