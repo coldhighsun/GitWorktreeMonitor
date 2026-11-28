@@ -1,75 +1,86 @@
 # Git Worktree Monitor
 
-用 AI 同时在多个 git worktree 里开发时，用一个本地网页实时查看每个 worktree 在发生什么。
+English | [简体中文](README.zh-CN.md)
 
-- 多仓库；自动发现每个仓库的全部 worktree，新增和删除实时反映
-- 分支、改动文件、增删行数、领先/落后提交数、最后活动时间
-- 实时 diff，分“未提交”和“相对基准分支”两种范围
-- 活动时间线、跨 worktree 的重叠改动预警、浏览器通知
-- 分叉点树形关系图
+When AI agents work in several git worktrees at once, watch what is happening in each of them on a local web page.
 
-## 运行
+- Multiple repositories; every worktree is discovered automatically, and additions and removals show up live
+- Branch, changed files, added and removed lines, commits ahead and behind, time of last activity
+- Live diffs, either "uncommitted" or "against the base branch"
+- Activity timeline, warnings for changes overlapping across worktrees, browser notifications
+- Tree graph of the fork points
 
-需要 .NET 11 SDK 和 git。
+## Run
+
+Requires the .NET 11 SDK and git.
 
 ```powershell
 dotnet run --project src/GitWorktreeMonitor.Server
 ```
 
-启动后自动打开 <http://127.0.0.1:5199>，在左侧输入仓库（或任一 worktree）的路径添加。
+<http://127.0.0.1:5199> opens automatically. Add a repository by entering its path (or the path of any of its worktrees) on the left.
 
-| 参数 | 说明 |
+| Option | Description |
 |---|---|
-| `--port <端口>` | 监听端口，默认 5199 |
-| `--no-browser` | 启动时不打开浏览器 |
-| `--data-dir <目录>` | 配置与时间线目录，默认 `%LOCALAPPDATA%\GitWorktreeMonitor` |
+| `--port <port>` | Port to listen on, 5199 by default |
+| `--no-browser` | Do not open the browser on startup |
+| `--data-dir <directory>` | Directory for configuration and timelines, `%LOCALAPPDATA%\GitWorktreeMonitor` by default |
 
-通过 `dotnet run` 传参时写在 `--` 之后，例如 `dotnet run --project src/GitWorktreeMonitor.Server -- --port 6000`。
+With `dotnet run`, put options after `--`, for example `dotnet run --project src/GitWorktreeMonitor.Server -- --port 6000`.
 
-## 发布为单个 exe
+## Language
+
+The page is available in English and Chinese. It follows the browser language at first; switch with `中文 | EN` at the top of the sidebar, and the choice is remembered.
+Console messages follow the system language. Errors reported by git or the operating system are shown as they are.
+Timeline entries recorded by earlier versions stay in Chinese.
+
+## Publish as a single exe
 
 ```powershell
 dotnet publish src/GitWorktreeMonitor.Server -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish
 ```
 
-产物是 `publish/GitWorktreeMonitor.Server.exe`，网页资源已嵌入。目标机器仍需安装 git。
+The result is `publish/GitWorktreeMonitor.Server.exe` with the web assets embedded. The target machine still needs git.
 
-## 对仓库只读
+## Read-only towards repositories
 
-工具不执行任何会写仓库的 git 命令：设置 `GIT_OPTIONAL_LOCKS=0`，关闭 fsmonitor 与索引自动刷新，
-diff 不运行外部程序。因此不会与正在工作的 AI 争抢 `index.lock`。
+The tool runs no git command that writes to a repository: it sets `GIT_OPTIONAL_LOCKS=0`, turns off fsmonitor and
+automatic index refresh, and diffs run no external programs. It therefore never competes with a working AI for `index.lock`.
 
-服务只监听 `127.0.0.1`，并拒绝其他 Host 与跨源写请求。
+The server listens on `127.0.0.1` only and rejects other hosts and cross-origin write requests.
 
-## 行为说明与限制
+## Behavior and limitations
 
-- 变化靠文件监听发现，另有每 5 秒一次的轮询兜底
-- 时间线只记录工具运行期间的变化，每个仓库保留最近 2000 条
-- 重叠预警是文件级的：两个 worktree 改了同一路径就提示，不代表一定会冲突
-- git 不记录 worktree 是从哪里创建的，关系图依据各分支的提交历史推算，最多回溯 2000 个提交
-- 浏览器通知需要页面保持打开
-- 每个 worktree 最多列出 2000 个改动文件（优先保留已跟踪的改动）；超过 1 MB 的未跟踪文件不统计行数；单文件 diff 超过约 50 万字符会截断
-- 一次刷新中同类文件变化超过 20 个时，时间线只记一条汇总；一次出现超过 5 个新重叠时只发一条通知
-- 支持“裸仓库 + 多个 worktree”的布局，裸仓库至少要有一个 worktree
-- `node_modules`、`bin`、`obj` 内的文件事件被忽略（轮询仍会发现其中未被 git 忽略的改动）
-- Windows 上监控期间可能无法重命名包含某个 worktree 的上级目录
-- 工具无法识别是哪个 AI 或进程做的改动
+- Changes are detected by watching files, with polling every 5 seconds as a fallback
+- The timeline records only changes made while the tool is running, and keeps the latest 2000 entries per repository
+- Overlap warnings are per file: two worktrees changing the same path are reported, which does not mean they will conflict
+- git does not record where a worktree was created from, so the graph is derived from the commit history of each branch, looking back at most 2000 commits
+- Browser notifications require the page to stay open
+- Each worktree lists at most 2000 changed files (tracked changes first); lines are not counted for untracked files over 1 MB; a single file diff is truncated beyond about 500,000 characters
+- When more than 20 files change in the same way during one refresh, the timeline records one summary; more than 5 new overlaps at once raise a single notification
+- A bare repository with several worktrees is supported; the bare repository needs at least one worktree
+- File events inside `node_modules`, `bin` and `obj` are ignored (polling still finds changes there that git does not ignore)
+- On Windows, a parent directory of a worktree may not be renameable while it is monitored
+- The tool cannot tell which AI or process made a change
 
-## 代码结构
+## Code layout
 
-依赖方向单向：`Server → Core → Git → Contracts`。
+Dependencies point one way: `Server → Core → Git → Contracts`.
 
-| 项目 | 内容 |
+| Project | Content |
 |---|---|
-| `GitWorktreeMonitor.Contracts` | 数据类型与 `IMonitorService`，无依赖 |
-| `GitWorktreeMonitor.Git` | 调用 git 并解析输出 |
-| `GitWorktreeMonitor.Core` | 监听、刷新、时间线、预警、关系树、持久化 |
-| `GitWorktreeMonitor.Server` | HTTP/SSE 接口与网页 |
+| `GitWorktreeMonitor.Contracts` | Data types and `IMonitorService`, no dependencies |
+| `GitWorktreeMonitor.Git` | Runs git and parses its output |
+| `GitWorktreeMonitor.Core` | Watching, refreshing, timeline, alerts, fork tree, persistence |
+| `GitWorktreeMonitor.Server` | HTTP/SSE API and web page |
 
-将来做客户端界面时，可以进程内引用 Core（`services.AddWorktreeMonitor()` 后使用 `IMonitorService`），
-或引用 Contracts 通过 HTTP/SSE 连接服务。
+User-facing text leaves the backend as a message code with arguments (`UiText`); the translations live in
+`src/GitWorktreeMonitor.Server/wwwroot/i18n.js`.
 
-## 测试
+A client UI added later can reference Core in process (`services.AddWorktreeMonitor()`, then use `IMonitorService`),
+or reference Contracts and connect to the server over HTTP/SSE.
+
+## Tests
 
 ```powershell
 dotnet test

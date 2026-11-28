@@ -213,7 +213,7 @@ public sealed class MonitorService : BackgroundService, IMonitorService
             catch (Exception e) when (e is not OperationCanceledException)
             {
                 // One failing repository must not stop the polling loop
-                _context.Logger.LogError(e, "刷新仓库失败：{Repository}", monitor.Config.Path);
+                _context.Logger.LogError(e, "Failed to refresh repository: {Repository}", monitor.Config.Path);
             }
         }));
 

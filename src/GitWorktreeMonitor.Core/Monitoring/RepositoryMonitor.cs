@@ -195,7 +195,7 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            _context.Logger.LogWarning(e, "写入时间线失败：{Repository}", Config.Path);
+            _context.Logger.LogWarning(e, "Failed to write the timeline: {Repository}", Config.Path);
         }
 
         foreach (var alert in alerts)
@@ -238,7 +238,7 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
             catch (Exception e) when (e is ArgumentException or IOException or UnauthorizedAccessException)
             {
                 // Polling still covers directories that cannot be watched
-                _context.Logger.LogWarning(e, "无法监听目录：{Path}", path);
+                _context.Logger.LogWarning(e, "Cannot watch directory: {Path}", path);
             }
         }
     }
@@ -298,7 +298,7 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
         }
         catch (Exception e)
         {
-            _context.Logger.LogError(e, "刷新仓库失败：{Repository}", Config.Path);
+            _context.Logger.LogError(e, "Failed to refresh repository: {Repository}", Config.Path);
         }
     }
 

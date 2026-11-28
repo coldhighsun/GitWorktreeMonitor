@@ -143,7 +143,7 @@ API：`GET/POST/DELETE /api/repos`、`PATCH /api/repos/{id}`、`GET /api/repos/{
 （`TypedResults.ServerSentEvents`：连接时发全量状态，之后推仓库快照、活动与提醒事件；断线重连即重新同步）。
 
 静态文件用 `ManifestEmbeddedFileProvider` 嵌入，便于单 exe 发布。运行时代码只用微软官方包，前端无 npm 依赖。
-界面语言为中文，支持浅色/深色（跟随系统）。
+界面支持中英文，支持浅色/深色（跟随系统）。
 
 ## 实施步骤
 

@@ -1,0 +1,87 @@
+# Git Worktree Monitor
+
+[English](README.md) | 简体中文
+
+用 AI 同时在多个 git worktree 里开发时，用一个本地网页实时查看每个 worktree 在发生什么。
+
+- 多仓库；自动发现每个仓库的全部 worktree，新增和删除实时反映
+- 分支、改动文件、增删行数、领先/落后提交数、最后活动时间
+- 实时 diff，分“未提交”和“相对基准分支”两种范围
+- 活动时间线、跨 worktree 的重叠改动预警、浏览器通知
+- 分叉点树形关系图
+
+## 运行
+
+需要 .NET 11 SDK 和 git。
+
+```powershell
+dotnet run --project src/GitWorktreeMonitor.Server
+```
+
+启动后自动打开 <http://127.0.0.1:5199>，在左侧输入仓库（或任一 worktree）的路径添加。
+
+| 参数 | 说明 |
+|---|---|
+| `--port <端口>` | 监听端口，默认 5199 |
+| `--no-browser` | 启动时不打开浏览器 |
+| `--data-dir <目录>` | 配置与时间线目录，默认 `%LOCALAPPDATA%\GitWorktreeMonitor` |
+
+通过 `dotnet run` 传参时写在 `--` 之后，例如 `dotnet run --project src/GitWorktreeMonitor.Server -- --port 6000`。
+
+## 界面语言
+
+网页支持中文和英文。首次打开时跟随浏览器语言，可用侧栏顶部的 `中文 | EN` 切换，选择会被记住。
+控制台提示跟随系统语言。git 或操作系统自身的报错原样显示。
+旧版本记录的时间线条目保持中文。
+
+## 发布为单个 exe
+
+```powershell
+dotnet publish src/GitWorktreeMonitor.Server -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish
+```
+
+产物是 `publish/GitWorktreeMonitor.Server.exe`，网页资源已嵌入。目标机器仍需安装 git。
+
+## 对仓库只读
+
+工具不执行任何会写仓库的 git 命令：设置 `GIT_OPTIONAL_LOCKS=0`，关闭 fsmonitor 与索引自动刷新，
+diff 不运行外部程序。因此不会与正在工作的 AI 争抢 `index.lock`。
+
+服务只监听 `127.0.0.1`，并拒绝其他 Host 与跨源写请求。
+
+## 行为说明与限制
+
+- 变化靠文件监听发现，另有每 5 秒一次的轮询兜底
+- 时间线只记录工具运行期间的变化，每个仓库保留最近 2000 条
+- 重叠预警是文件级的：两个 worktree 改了同一路径就提示，不代表一定会冲突
+- git 不记录 worktree 是从哪里创建的，关系图依据各分支的提交历史推算，最多回溯 2000 个提交
+- 浏览器通知需要页面保持打开
+- 每个 worktree 最多列出 2000 个改动文件（优先保留已跟踪的改动）；超过 1 MB 的未跟踪文件不统计行数；单文件 diff 超过约 50 万字符会截断
+- 一次刷新中同类文件变化超过 20 个时，时间线只记一条汇总；一次出现超过 5 个新重叠时只发一条通知
+- 支持“裸仓库 + 多个 worktree”的布局，裸仓库至少要有一个 worktree
+- `node_modules`、`bin`、`obj` 内的文件事件被忽略（轮询仍会发现其中未被 git 忽略的改动）
+- Windows 上监控期间可能无法重命名包含某个 worktree 的上级目录
+- 工具无法识别是哪个 AI 或进程做的改动
+
+## 代码结构
+
+依赖方向单向：`Server → Core → Git → Contracts`。
+
+| 项目 | 内容 |
+|---|---|
+| `GitWorktreeMonitor.Contracts` | 数据类型与 `IMonitorService`，无依赖 |
+| `GitWorktreeMonitor.Git` | 调用 git 并解析输出 |
+| `GitWorktreeMonitor.Core` | 监听、刷新、时间线、预警、关系树、持久化 |
+| `GitWorktreeMonitor.Server` | HTTP/SSE 接口与网页 |
+
+界面文字在后端以“消息代码 + 参数”（`UiText`）发出，译文集中在
+`src/GitWorktreeMonitor.Server/wwwroot/i18n.js`。
+
+将来做客户端界面时，可以进程内引用 Core（`services.AddWorktreeMonitor()` 后使用 `IMonitorService`），
+或引用 Contracts 通过 HTTP/SSE 连接服务。
+
+## 测试
+
+```powershell
+dotnet test
+```

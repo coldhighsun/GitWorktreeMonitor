@@ -1,12 +1,15 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using GitWorktreeMonitor.Core;
+using GitWorktreeMonitor.Server;
 using GitWorktreeMonitor.Server.Api;
 using Microsoft.Extensions.FileProviders;
 
 const int DefaultPort = 5199;
+var text = new ConsoleText(CultureInfo.CurrentUICulture);
 
 string? Argument(string name)
 {
@@ -18,7 +21,7 @@ var portText = Argument("--port");
 var port = DefaultPort;
 if (portText is not null && (!int.TryParse(portText, out port) || port is < 1 or > 65535))
 {
-    Console.Error.WriteLine($"无效的端口：{portText}");
+    Console.Error.WriteLine(text.InvalidPort(portText));
     return 1;
 }
 
@@ -60,13 +63,13 @@ try
 }
 catch (IOException e)
 {
-    Console.Error.WriteLine($"无法监听 127.0.0.1:{port}：{e.Message}");
-    Console.Error.WriteLine("端口可能已被占用，可用 --port 指定其他端口。");
+    Console.Error.WriteLine(text.ListenFailed(port, e.Message));
+    Console.Error.WriteLine(text.PortInUseHint);
     return 1;
 }
 
 var url = $"http://127.0.0.1:{port}";
-Console.WriteLine($"Git Worktree Monitor 已启动：{url}（Ctrl+C 退出）");
+Console.WriteLine(text.Started(url));
 
 if (!args.Contains("--no-browser") && app.Configuration["no-browser"] != "true")
 {
@@ -76,7 +79,7 @@ if (!args.Contains("--no-browser") && app.Configuration["no-browser"] != "true")
     }
     catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException or PlatformNotSupportedException)
     {
-        Console.WriteLine("无法自动打开浏览器，请手动访问上面的地址。");
+        Console.WriteLine(text.BrowserFailed);
     }
 }
 
