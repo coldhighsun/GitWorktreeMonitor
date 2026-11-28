@@ -2,10 +2,13 @@
   <PropertyGroup>
     <AssemblyName>GitWorktreeMonitor.Server</AssemblyName>
     <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
+    <!-- 网页资源嵌入程序集，发布产物不再附带 wwwroot -->
+    <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../GitWorktreeMonitor.Core/GitWorktreeMonitor.Core.csproj" />
     <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" />
+    <Content Remove="wwwroot/**/*" />
     <EmbeddedResource Include="wwwroot/**/*" />
   </ItemGroup>
 </Project>

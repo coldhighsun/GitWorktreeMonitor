@@ -1,0 +1,73 @@
+using GitWorktreeMonitor.Contracts;
+
+namespace GitWorktreeMonitor.Server.Api;
+
+/// <summary>添加仓库的请求。</summary>
+public sealed record AddRepositoryRequest(string? Path);
+
+/// <summary>设置基准分支的请求。</summary>
+public sealed record SetBaseBranchRequest(string? BaseBranch);
+
+/// <summary>HTTP 接口，只做参数转换，业务都在 <see cref="IMonitorService"/>。</summary>
+public static class Endpoints
+{
+    /// <summary>注册全部接口。</summary>
+    public static void MapMonitorApi(this IEndpointRouteBuilder app)
+    {
+        var api = app.MapGroup("/api");
+        api.AddEndpointFilter(async (context, next) =>
+        {
+            try
+            {
+                return await next(context);
+            }
+            catch (MonitorException e)
+            {
+                return Error(e.Message);
+            }
+        });
+
+        api.MapGet("/repos", (IMonitorService monitor) => monitor.GetRepositories());
+
+        api.MapPost("/repos", async (AddRepositoryRequest request, IMonitorService monitor, CancellationToken ct) =>
+        {
+            if (string.IsNullOrWhiteSpace(request.Path))
+                return Error("请输入仓库路径。");
+
+            var repository = await monitor.AddRepositoryAsync(request.Path, ct);
+            return Results.Created($"/api/repos/{repository.Id}", repository);
+        });
+
+        api.MapDelete("/repos/{id}", async (string id, IMonitorService monitor, CancellationToken ct) =>
+            await monitor.RemoveRepositoryAsync(id, ct) ? Results.NoContent() : Results.NotFound());
+
+        api.MapPatch("/repos/{id}", async (string id, SetBaseBranchRequest request, IMonitorService monitor, CancellationToken ct) =>
+            await monitor.SetBaseBranchAsync(id, request.BaseBranch, ct) is { } repository
+                ? Results.Ok(repository)
+                : Results.NotFound());
+
+        api.MapGet("/repos/{id}/timeline", (string id, int? limit, IMonitorService monitor) =>
+            monitor.GetTimeline(id, Math.Clamp(limit ?? 200, 1, 2000)));
+
+        api.MapGet("/worktrees/{id}/diff", async (string id, string path, string? scope, IMonitorService monitor, CancellationToken ct) =>
+        {
+            var parsed = DiffScope.Uncommitted;
+            if (scope is not null && (!Enum.TryParse(scope, true, out parsed) || !Enum.IsDefined(parsed)))
+                return Error("无效的 diff 范围。");
+
+            return await monitor.GetDiffAsync(id, path, parsed, ct) is { } diff ? Results.Ok(diff) : Results.NotFound();
+        });
+
+        api.MapGet("/settings", (IMonitorService monitor) => monitor.GetSettings());
+
+        api.MapPut("/settings", async (MonitorSettings settings, IMonitorService monitor, CancellationToken ct) =>
+        {
+            await monitor.UpdateSettingsAsync(settings, ct);
+            return Results.Ok(monitor.GetSettings());
+        });
+
+        api.MapGet("/events", EventStream.Handle);
+    }
+
+    private static IResult Error(string message) => Results.BadRequest(new { error = message });
+}
