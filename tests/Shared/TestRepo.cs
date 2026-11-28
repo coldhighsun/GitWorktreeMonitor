@@ -1,0 +1,96 @@
+using System.Diagnostics;
+using System.Text;
+
+namespace GitWorktreeMonitor.Testing;
+
+/// <summary>临时目录里的真实 git 仓库；链接的 worktree 建在同一个临时父目录下。</summary>
+public sealed class TestRepo : IDisposable
+{
+    private readonly string _container;
+
+    private TestRepo(string container)
+    {
+        _container = container;
+        Root = Path.Combine(container, "repo");
+    }
+
+    public string Root { get; }
+
+    /// <summary>临时父目录，可用来放非仓库目录。</summary>
+    public string Container => _container;
+
+    public static async Task<TestRepo> CreateAsync(bool initialCommit = true)
+    {
+        var repo = new TestRepo(Path.Combine(Path.GetTempPath(), "gwm-tests", Guid.NewGuid().ToString("N")));
+        Directory.CreateDirectory(repo.Root);
+        await repo.GitAsync(repo.Root, "init", "-b", "main");
+        await repo.GitAsync(repo.Root, "config", "user.name", "Test");
+        await repo.GitAsync(repo.Root, "config", "user.email", "test@example.invalid");
+        await repo.GitAsync(repo.Root, "config", "core.autocrlf", "false");
+        await repo.GitAsync(repo.Root, "config", "commit.gpgsign", "false");
+        if (initialCommit)
+        {
+            repo.Write("readme.txt", "hello\n");
+            await repo.CommitAllAsync("initial");
+        }
+
+        return repo;
+    }
+
+    public string Write(string relativePath, string text, string? root = null)
+    {
+        var full = Path.Combine(root ?? Root, relativePath);
+        Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+        File.WriteAllText(full, text, new UTF8Encoding(false));
+        return full;
+    }
+
+    public async Task CommitAllAsync(string message, string? root = null)
+    {
+        await GitAsync(root ?? Root, "add", "-A");
+        await GitAsync(root ?? Root, "commit", "--allow-empty", "-m", message);
+    }
+
+    public async Task<string> AddWorktreeAsync(string name, string branch)
+    {
+        var path = Path.Combine(_container, name);
+        await GitAsync(Root, "worktree", "add", "-b", branch, path);
+        return path;
+    }
+
+    public async Task GitAsync(string cwd, params string[] args)
+    {
+        var start = new ProcessStartInfo("git")
+        {
+            WorkingDirectory = cwd,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+        foreach (var arg in args)
+            start.ArgumentList.Add(arg);
+
+        using var process = Process.Start(start)!;
+        var stdout = process.StandardOutput.ReadToEndAsync();
+        var stderr = process.StandardError.ReadToEndAsync();
+        await process.WaitForExitAsync();
+        await stdout;
+        if (process.ExitCode != 0)
+            throw new InvalidOperationException($"git {string.Join(' ', args)} failed: {await stderr}");
+    }
+
+    public void Dispose()
+    {
+        try
+        {
+            foreach (var file in Directory.EnumerateFiles(_container, "*", SearchOption.AllDirectories))
+                File.SetAttributes(file, FileAttributes.Normal);
+            Directory.Delete(_container, true);
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
+    }
+}
