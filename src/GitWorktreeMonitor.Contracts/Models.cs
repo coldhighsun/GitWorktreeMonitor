@@ -74,10 +74,12 @@ public sealed record Overlap(string Path, IReadOnlyList<string> WorktreeIds);
 /// <param name="IsBaseHead">Whether this is the tip of the base branch.</param>
 /// <param name="IsOnTrunk">Whether it lies on the base branch trunk.</param>
 /// <param name="MergedFrom">Commits merged in within this segment.</param>
+/// <param name="Commits">Commits of the segment up to but excluding the parent, newest (this node) first; empty for a root.</param>
 /// <param name="Children">Child nodes.</param>
 public sealed record TopologyNode(
     string Sha, string Subject, int CommitsFromParent, IReadOnlyList<string> WorktreeIds,
-    bool IsBaseHead, bool IsOnTrunk, IReadOnlyList<string> MergedFrom, IReadOnlyList<TopologyNode> Children);
+    bool IsBaseHead, bool IsOnTrunk, IReadOnlyList<string> MergedFrom, IReadOnlyList<CommitInfo> Commits,
+    IReadOnlyList<TopologyNode> Children);
 
 /// <summary>Fork tree of a repository.</summary>
 /// <param name="Roots">Tree roots.</param>

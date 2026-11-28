@@ -1,5 +1,39 @@
-import { el, shortSha, worktreeLabel } from './dom.js';
+import { el, shortSha, timeAgo, worktreeLabel } from './dom.js';
 import { t } from './i18n.js';
+
+const collapsedCount = 10;
+
+// Segments the user expanded, kept across redraws; keyed by the oldest commit, which stays put as a branch grows
+const expanded = new Set();
+
+const commitRow = commit => el('div', { class: 'commit', title: commit.subject },
+  el('span', { class: 'fork' }, shortSha(commit.sha)),
+  el('span', { class: 'subject' }, commit.subject),
+  el('span', { class: 'muted' }, timeAgo(commit.time)));
+
+function commitList(commits) {
+  if (commits.length === 0) return null;
+
+  const key = commits.at(-1).sha;
+  const box = el('div', { class: 'commits' });
+  const draw = () => {
+    const shown = expanded.has(key) ? commits : commits.slice(0, collapsedCount);
+    const hidden = commits.length - shown.length;
+    // replaceChildren would render false as text, so filter first
+    box.replaceChildren(...[
+      ...shown.map(commitRow),
+      hidden > 0 && el('button', {
+        type: 'button',
+        onclick: () => {
+          expanded.add(key);
+          draw();
+        },
+      }, t('ui.moreCommits', { count: hidden })),
+    ].filter(Boolean));
+  };
+  draw();
+  return box;
+}
 
 export function renderTopology(container, repo, selectedId, onSelect) {
   const byId = new Map(repo.worktrees.map(w => [w.id, w]));
@@ -25,12 +59,14 @@ export function renderTopology(container, repo, selectedId, onSelect) {
     node.worktreeIds.length === 0 && !node.isBaseHead && el('span', { class: 'fork' }, `◇ ${shortSha(node.sha)}`),
     el('span', { class: 'muted' }, text),
     node.mergedFrom.map(sha => el('span', { class: 'merged' }, t('ui.mergedFrom', { name: byHead.get(sha) ?? shortSha(sha) }))),
-    el('span', { class: 'muted subject' }, node.subject));
+    // The commit list below starts with this node, so only a node without one shows its subject here
+    node.commits.length === 0 && el('span', { class: 'muted subject' }, node.subject));
 
   const branch = node => {
     const text = node.commitsFromParent === 0 ? ''
       : t(node.children.length > 0 ? 'ui.sharedCommits' : 'ui.ownCommits', { count: node.commitsFromParent });
-    return el('li', {}, row(node, text), node.children.length > 0 && el('ul', {}, node.children.map(branch)));
+    return el('li', {}, row(node, text), commitList(node.commits),
+      node.children.length > 0 && el('ul', {}, node.children.map(branch)));
   };
 
   // The trunk runs vertically from new to old: base tip on top, branches hanging from their fork points
@@ -43,7 +79,7 @@ export function renderTopology(container, repo, selectedId, onSelect) {
       const text = index === 0 ? '' : t('ui.baseAhead', { count: ahead });
       ahead += node.commitsFromParent;
       const sides = node.children.filter(c => !c.isOnTrunk);
-      return el('li', {}, row(node, text), sides.length > 0 && el('ul', {}, sides.map(branch)));
+      return el('li', {}, row(node, text), commitList(node.commits), sides.length > 0 && el('ul', {}, sides.map(branch)));
     }));
   };
 

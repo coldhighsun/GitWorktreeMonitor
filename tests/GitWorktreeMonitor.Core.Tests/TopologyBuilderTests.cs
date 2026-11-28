@@ -62,6 +62,23 @@ public class TopologyBuilderTests
     }
 
     [Fact]
+    public void Segments_ListCommitsNewestFirst()
+    {
+        Chain(null, "old", "r", "m1", "B");
+        Chain("r", "f1", "f2", "F");
+
+        var topology = TopologyBuilder.Build(_commits, [new("B", "main", true), new("F", "f", false)]);
+
+        var root = Assert.Single(topology.Roots);
+        Assert.Empty(root.Commits);
+        Assert.Equal(["B", "m1"], Child(root, "B").Commits.Select(c => c.Sha));
+        var branch = Child(root, "F");
+        Assert.Equal(["F", "f2", "f1"], branch.Commits.Select(c => c.Sha));
+        var newest = _commits.Single(c => c.Sha == "F");
+        Assert.Equal(new CommitInfo("F", newest.Subject, newest.Time), branch.Commits[0]);
+    }
+
+    [Fact]
     public void SameHead_SharesNode()
     {
         Chain(null, "r", "B");

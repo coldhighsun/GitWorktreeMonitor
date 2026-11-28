@@ -122,6 +122,11 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .fork { font-family: ui-monospace, Consolas, monospace; color: var(--muted); }
 .merged { border: 1px dashed var(--muted); border-radius: 4px; padding: 0 6px; font-size: 11px; color: var(--muted); }
 .subject { max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.commits { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 2px 0 2px 14px; }
+.commit { display: flex; align-items: baseline; gap: 8px; max-width: 100%; font-size: 12px; }
+.commit span { white-space: nowrap; }
+.commit .subject { min-width: 0; }
+.commits button { font-size: 11px; padding: 0 6px; }
 .unrelated { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .unrelated p { flex-basis: 100%; margin: 0; }
 

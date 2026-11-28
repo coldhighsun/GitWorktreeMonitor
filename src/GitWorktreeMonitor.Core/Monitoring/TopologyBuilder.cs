@@ -59,38 +59,45 @@ public static class TopologyBuilder
         var tipShas = tips.Select(t => t.Sha).ToHashSet();
         bool IsKept(string sha) => tipShas.Contains(sha) || (children.TryGetValue(sha, out var c) && c.Count > 1);
 
-        // Follow the single chain to the next kept commit, collecting what was merged along the way
-        (string Sha, int Distance, List<string> Merged) Descend(string start, int distance)
+        // Follow the single chain to the next kept commit, collecting the commits passed and what was merged along the way
+        (string Sha, List<CommitInfo> Commits, List<string> Merged) Descend(string start)
         {
+            var commits = new List<CommitInfo>();
             var merged = new List<string>();
             var sha = start;
             while (true)
             {
-                merged.AddRange(map[sha].Parents.Skip(1).Where(visited.Contains));
+                var commit = map[sha];
+                commits.Add(new CommitInfo(sha, commit.Subject, commit.Time));
+                merged.AddRange(commit.Parents.Skip(1).Where(visited.Contains));
                 if (IsKept(sha))
-                    return (sha, distance, merged);
+                {
+                    commits.Reverse();
+                    return (sha, commits, merged);
+                }
+
                 sha = children[sha][0];
-                distance++;
             }
         }
 
-        TopologyNode Node(string sha, int distance, List<string> merged)
+        TopologyNode Node(string sha, List<CommitInfo> commits, List<string> merged)
         {
             var nodes = children.GetValueOrDefault(sha, [])
-                .Select(child => Descend(child, 1))
-                .Select(next => Node(next.Sha, next.Distance, next.Merged))
+                .Select(Descend)
+                .Select(next => Node(next.Sha, next.Commits, next.Merged))
                 .OrderByDescending(n => n.IsOnTrunk)
                 .ThenByDescending(n => map[n.Sha].Time)
                 .ToList();
             return new TopologyNode(
-                sha, map[sha].Subject, distance, worktrees[sha].ToList(), sha == baseSha, trunk.Contains(sha), merged, nodes);
+                sha, map[sha].Subject, commits.Count, worktrees[sha].ToList(), sha == baseSha, trunk.Contains(sha),
+                merged, commits, nodes);
         }
 
         var trees = roots.Select(root =>
         {
-            var first = Descend(root, 0);
-            // Commits compressed away below a root count no distance and record no merges
-            return Node(first.Sha, 0, map[first.Sha].Parents.Skip(1).Where(visited.Contains).ToList());
+            var first = Descend(root);
+            // Commits compressed away below a root are not listed, count no distance and record no merges
+            return Node(first.Sha, [], map[first.Sha].Parents.Skip(1).Where(visited.Contains).ToList());
         }).ToList();
 
         if (baseSha is null)

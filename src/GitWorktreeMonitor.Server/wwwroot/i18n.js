@@ -78,6 +78,7 @@ const MESSAGES = {
     'ui.sharedCommits': p => `共享 ${p.count} 个提交`,
     'ui.ownCommits': p => `独有 ${p.count} 个提交`,
     'ui.baseAhead': p => `之后基准又前进 ${p.count} 个提交`,
+    'ui.moreCommits': p => `显示另外 ${p.count} 个提交`,
     'ui.noCommits': '还没有可显示的提交。',
     'ui.unrelated': '与基准分支没有共同历史，或分叉点早于最近 2000 个提交：',
 
@@ -194,6 +195,7 @@ const MESSAGES = {
     'ui.sharedCommits': p => `${plural(p.count, 'shared commit')}`,
     'ui.ownCommits': p => `${plural(p.count, 'own commit')}`,
     'ui.baseAhead': p => `base moved ${plural(p.count, 'commit')} further`,
+    'ui.moreCommits': p => `show ${plural(p.count, 'more commit')}`,
     'ui.noCommits': 'No commits to show yet.',
     'ui.unrelated': 'No shared history with the base branch, or forked before the latest 2000 commits:',
 
