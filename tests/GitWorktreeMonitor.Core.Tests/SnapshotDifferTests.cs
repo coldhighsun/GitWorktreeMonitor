@@ -1,0 +1,88 @@
+using GitWorktreeMonitor.Contracts;
+using GitWorktreeMonitor.Core.Monitoring;
+using static GitWorktreeMonitor.Core.Tests.Snapshots;
+
+namespace GitWorktreeMonitor.Core.Tests;
+
+public class SnapshotDifferTests
+{
+    private static IReadOnlyList<ActivityEntry> Diff(RepositorySnapshot? before, RepositorySnapshot after) =>
+        SnapshotDiffer.Diff(before, after, T0);
+
+    [Fact]
+    public void FirstSnapshot_NoEntries() =>
+        Assert.Empty(Diff(null, Repo(Worktree("main", files: [File("a")]))));
+
+    [Fact]
+    public void NewThenModifiedThenReverted()
+    {
+        var clean = Repo(Worktree("main"));
+        var first = Repo(Worktree("main", files: [File("a", "1")]));
+        var second = Repo(Worktree("main", files: [File("a", "2")]));
+
+        var added = Assert.Single(Diff(clean, first));
+        Assert.Equal(ActivityKind.FileChanged, added.Kind);
+        Assert.Equal("a", added.Path);
+        Assert.Equal("repo", added.RepositoryId);
+        Assert.Equal("main", added.WorktreeId);
+        Assert.Equal(T0, added.Time);
+        Assert.Equal(ActivityKind.FileModified, Assert.Single(Diff(first, second)).Kind);
+        Assert.Equal(ActivityKind.FileReverted, Assert.Single(Diff(second, clean)).Kind);
+        Assert.Empty(Diff(second, second));
+    }
+
+    [Fact]
+    public void Commit_RecordsCommittedWithoutReverted()
+    {
+        var before = Repo(Worktree("main", files: [File("a")]));
+        var after = Repo(Worktree("main", head: "bbbbbbbbbb", headMinutes: 1));
+
+        var entry = Assert.Single(Diff(before, after));
+
+        Assert.Equal(ActivityKind.Committed, entry.Kind);
+        Assert.Equal("bbbbbbb subject bbbbbbbbbb", entry.Detail);
+    }
+
+    [Fact]
+    public void Reset_RecordsHeadMoved()
+    {
+        var before = Repo(Worktree("main", head: "bbbbbbbbbb", headMinutes: 5));
+        var after = Repo(Worktree("main", head: "aaaaaaaaaa", headMinutes: 0));
+
+        Assert.Equal(ActivityKind.HeadMoved, Assert.Single(Diff(before, after)).Kind);
+    }
+
+    [Fact]
+    public void BranchSwitch()
+    {
+        var before = Repo(Worktree("main", branch: "main"));
+        var after = Repo(Worktree("main", branch: null, head: "bbbbbbbbbb", headMinutes: 1));
+
+        var entry = Assert.Single(Diff(before, after));
+
+        Assert.Equal(ActivityKind.BranchSwitched, entry.Kind);
+        Assert.Equal("main → 游离 HEAD", entry.Detail);
+    }
+
+    [Fact]
+    public void WorktreeAddedAndRemoved()
+    {
+        var one = Repo(Worktree("main"));
+        var two = Repo(Worktree("main"), Worktree("wt", files: [File("a")]));
+
+        Assert.Equal(ActivityKind.WorktreeAdded, Assert.Single(Diff(one, two)).Kind);
+        Assert.Equal(ActivityKind.WorktreeRemoved, Assert.Single(Diff(two, one)).Kind);
+    }
+
+    [Fact]
+    public void ErrorSnapshot_NoFileEntries()
+    {
+        var good = Repo(Worktree("main", files: [File("a")]));
+        var broken = Repo(Worktree("main", error: "boom"));
+        var missing = Repo(Worktree("main", missing: true));
+
+        Assert.Empty(Diff(good, broken));
+        Assert.Empty(Diff(broken, good));
+        Assert.Empty(Diff(good, missing));
+    }
+}
