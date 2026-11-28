@@ -153,9 +153,8 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .timeline li + li { border-top: 1px solid var(--border); }
 .timeline li button { display: flex; flex-direction: column; align-items: flex-start; width: 100%; text-align: left; border-color: transparent; border-radius: 4px; padding: 5px 4px; overflow-wrap: anywhere; }
 .timeline li button:hover { border-color: var(--accent); }
-.entry-head { display: flex; gap: 8px; }
-.entry-head time { flex: none; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
-.entry-head .branch { min-width: 0; }
+.entry-head { display: flex; flex-direction: column; }
+.entry-head time { white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
 .activity { font-size: 11px; color: var(--muted); }
 .activity.committed { color: var(--accent); font-weight: 600; }
 .activity.fileChanged { color: var(--plus); }
