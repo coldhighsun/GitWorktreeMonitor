@@ -1,0 +1,237 @@
+using System.Threading.Channels;
+using GitWorktreeMonitor.Contracts;
+using GitWorktreeMonitor.Core.Monitoring;
+using GitWorktreeMonitor.Git;
+using GitWorktreeMonitor.Testing;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace GitWorktreeMonitor.Core.Tests;
+
+public sealed class MonitorServiceTests : IAsyncLifetime
+{
+    private readonly string _data = Path.Combine(Path.GetTempPath(), "gwm-tests", Guid.NewGuid().ToString("N"));
+    private readonly List<MonitorService> _services = [];
+    private TestRepo _repo = null!;
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    public async ValueTask InitializeAsync() => _repo = await TestRepo.CreateAsync();
+
+    public async ValueTask DisposeAsync()
+    {
+        foreach (var service in _services)
+        {
+            await service.StopAsync(CancellationToken.None);
+            service.Dispose();
+        }
+
+        _repo.Dispose();
+        if (Directory.Exists(_data))
+            Directory.Delete(_data, true);
+    }
+
+    private async Task<MonitorService> StartAsync(TimeSpan? poll = null)
+    {
+        var options = new MonitorOptions
+        {
+            DataDirectory = _data,
+            PollInterval = poll ?? TimeSpan.FromSeconds(1),
+            Quiet = TimeSpan.FromMilliseconds(100),
+        };
+        var service = new MonitorService(
+            options, new RepositoryReader(new GitRunner()), TimeProvider.System, NullLogger<MonitorService>.Instance);
+        _services.Add(service);
+        await service.StartAsync(Ct);
+        return service;
+    }
+
+    private static async Task<ChannelReader<MonitorEvent>> CollectAsync(MonitorService service)
+    {
+        var channel = Channel.CreateUnbounded<MonitorEvent>();
+        var token = Ct;
+        _ = Task.Run(async () =>
+        {
+            await foreach (var item in service.SubscribeAsync(token))
+                channel.Writer.TryWrite(item);
+        }, token);
+        Assert.IsType<Synchronized>(await channel.Reader.ReadAsync(token));
+        return channel.Reader;
+    }
+
+    private static async Task<T> WaitForAsync<T>(ChannelReader<MonitorEvent> events, Func<T, bool> match, int seconds = 5)
+        where T : MonitorEvent
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        timeout.CancelAfter(TimeSpan.FromSeconds(seconds));
+        while (true)
+        {
+            if (await events.ReadAsync(timeout.Token) is T found && match(found))
+                return found;
+        }
+    }
+
+    [Fact]
+    public async Task Add_InvalidPath_Throws()
+    {
+        var service = await StartAsync();
+        var plain = Directory.CreateDirectory(Path.Combine(_repo.Container, "plain")).FullName;
+        var bare = Directory.CreateDirectory(Path.Combine(_repo.Container, "bare.git")).FullName;
+        await _repo.GitAsync(bare, "init", "--bare");
+
+        foreach (var path in new[] { Path.Combine(_repo.Container, "nope"), plain, bare, "  " })
+        {
+            var error = await Assert.ThrowsAsync<MonitorException>(() => service.AddRepositoryAsync(path, Ct));
+            Assert.NotEmpty(error.Message);
+        }
+
+        Assert.Empty(service.GetRepositories());
+        Assert.False(File.Exists(Path.Combine(_data, "config.json")));
+    }
+
+    [Fact]
+    public async Task Add_ViaTwoWorktreePaths_Deduplicates()
+    {
+        var linked = await _repo.AddWorktreeAsync("wt", "feat/a");
+        var service = await StartAsync();
+
+        var first = await service.AddRepositoryAsync($"\"{_repo.Root}\"", Ct);
+        var second = await service.AddRepositoryAsync(linked, Ct);
+
+        Assert.Equal(first.Id, second.Id);
+        var repository = Assert.Single(service.GetRepositories());
+        Assert.Equal("repo", repository.Name);
+        Assert.Equal("main", repository.BaseBranch);
+        Assert.Equal(2, repository.Worktrees.Count);
+        Assert.NotEmpty(repository.Topology.Roots);
+        Assert.Empty(service.GetTimeline(repository.Id));
+    }
+
+    [Fact]
+    public async Task Subscribe_StartsWithSynchronized()
+    {
+        var service = await StartAsync();
+        await service.AddRepositoryAsync(_repo.Root, Ct);
+
+        await using var enumerator = service.SubscribeAsync(Ct).GetAsyncEnumerator(Ct);
+        Assert.True(await enumerator.MoveNextAsync());
+
+        Assert.Single(Assert.IsType<Synchronized>(enumerator.Current).Repositories);
+    }
+
+    [Fact]
+    public async Task FileWrite_PublishesUpdateAndActivity()
+    {
+        // 轮询调到很长，确保是文件监听触发的
+        var service = await StartAsync(TimeSpan.FromMinutes(10));
+        var repository = await service.AddRepositoryAsync(_repo.Root, Ct);
+        var events = await CollectAsync(service);
+
+        _repo.Write("new.txt", "x\n");
+
+        var update = await WaitForAsync<RepositoryUpdated>(events, u => u.Repository.Worktrees[0].Uncommitted.Count == 1);
+        Assert.True(update.Repository.Worktrees[0].IsActive);
+        var activity = await WaitForAsync<ActivityRecorded>(events, _ => true);
+        Assert.Equal("new.txt", activity.Entry.Path);
+        Assert.Equal(activity.Entry, Assert.Single(service.GetTimeline(repository.Id)));
+    }
+
+    [Fact]
+    public async Task Commit_PublishesAlert()
+    {
+        var service = await StartAsync(TimeSpan.FromMinutes(10));
+        await service.AddRepositoryAsync(_repo.Root, Ct);
+        var events = await CollectAsync(service);
+
+        await _repo.CommitAllAsync("second");
+
+        var alert = await WaitForAsync<AlertRaised>(events, a => a.Alert.Kind == AlertKind.NewCommit);
+        Assert.Contains("second", alert.Alert.Body);
+    }
+
+    [Fact]
+    public async Task NewWorktree_IsDiscovered_AndCanBeRemovedAndReadded()
+    {
+        var service = await StartAsync();
+        await service.AddRepositoryAsync(_repo.Root, Ct);
+        var events = await CollectAsync(service);
+
+        var path = await _repo.AddWorktreeAsync("wt", "feat/a");
+        await WaitForAsync<RepositoryUpdated>(events, u => u.Repository.Worktrees.Count == 2, 10);
+
+        // 监控不得妨碍删除和在原路径重建
+        await _repo.GitAsync(_repo.Root, "worktree", "remove", path);
+        await WaitForAsync<RepositoryUpdated>(events, u => u.Repository.Worktrees.Count == 1, 10);
+        await _repo.GitAsync(_repo.Root, "worktree", "add", path, "feat/a");
+        var update = await WaitForAsync<RepositoryUpdated>(events, u => u.Repository.Worktrees.Count == 2, 10);
+        Assert.Null(update.Repository.Worktrees[1].Error);
+    }
+
+    [Fact]
+    public async Task GetDiff_PathNotInChanges_ReturnsNull()
+    {
+        _repo.Write("new.txt", "x\n");
+        var service = await StartAsync();
+        var worktree = (await service.AddRepositoryAsync(_repo.Root, Ct)).Worktrees[0];
+
+        Assert.NotNull(await service.GetDiffAsync(worktree.Id, "new.txt", DiffScope.Uncommitted, Ct));
+        foreach (var path in new[] { "readme.txt", "../repo/new.txt", Path.Combine(_repo.Root, "new.txt"), ".git/config" })
+            Assert.Null(await service.GetDiffAsync(worktree.Id, path, DiffScope.Uncommitted, Ct));
+        Assert.Null(await service.GetDiffAsync("unknown", "new.txt", DiffScope.Uncommitted, Ct));
+    }
+
+    [Fact]
+    public async Task SetBaseBranch_ResetsBaseline()
+    {
+        await _repo.GitAsync(_repo.Root, "branch", "dev");
+        var service = await StartAsync();
+        var repository = await service.AddRepositoryAsync(_repo.Root, Ct);
+
+        var updated = await service.SetBaseBranchAsync(repository.Id, "dev", Ct);
+
+        Assert.Equal("dev", updated!.BaseBranch);
+        Assert.Empty(service.GetTimeline(repository.Id));
+        await Assert.ThrowsAsync<MonitorException>(() => service.SetBaseBranchAsync(repository.Id, "nope", Ct));
+        Assert.Null(await service.SetBaseBranchAsync("unknown", null, Ct));
+    }
+
+    [Fact]
+    public async Task Settings_ValidatedAndPersisted()
+    {
+        var service = await StartAsync();
+
+        await Assert.ThrowsAsync<MonitorException>(() => service.UpdateSettingsAsync(new MonitorSettings(0), Ct));
+        await Assert.ThrowsAsync<MonitorException>(() => service.UpdateSettingsAsync(new MonitorSettings(241), Ct));
+        await service.UpdateSettingsAsync(new MonitorSettings(12), Ct);
+
+        Assert.Equal(12, (await StartAsync()).GetSettings().IdleMinutes);
+    }
+
+    [Fact]
+    public async Task Restart_RestoresRepositories_AndRemoveDeletes()
+    {
+        var first = await StartAsync();
+        var repository = await first.AddRepositoryAsync(_repo.Root, Ct);
+        await first.StopAsync(Ct);
+
+        var second = await StartAsync();
+        Assert.Equal(repository.Id, Assert.Single(second.GetRepositories()).Id);
+
+        Assert.True(await second.RemoveRepositoryAsync(repository.Id, Ct));
+        Assert.False(await second.RemoveRepositoryAsync(repository.Id, Ct));
+        Assert.Empty((await StartAsync()).GetRepositories());
+    }
+
+    [Fact]
+    public async Task Restart_WithDeletedRepository_ShowsError()
+    {
+        var first = await StartAsync();
+        var other = await TestRepo.CreateAsync();
+        await first.AddRepositoryAsync(other.Root, Ct);
+        await first.StopAsync(Ct);
+        other.Dispose();
+
+        var second = await StartAsync();
+
+        Assert.NotNull(Assert.Single(second.GetRepositories()).Error);
+    }
+}
