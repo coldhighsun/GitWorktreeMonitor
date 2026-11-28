@@ -1,6 +1,7 @@
 import * as api from './api.js';
 import { el, relativeTime, worktreeLabel } from './dom.js';
 import { renderDiff } from './diff.js';
+import { formatText, setLanguage, t, translatePage } from './i18n.js';
 import * as notify from './notify.js';
 import { renderTopology } from './topology.js';
 import { renderCards, renderFiles, renderSidebar, renderTimeline } from './views.js';
@@ -20,6 +21,17 @@ const state = {
   diffTarget: null,
 };
 
+// Failed actions by the selector of their message element, kept to redraw them after a language switch
+const errors = new Map();
+
+const errorText = error => error.text ? formatText(error.text) : error.message;
+
+function showError(selector) {
+  const error = errors.get(selector);
+  $(selector).hidden = !error;
+  $(selector).textContent = error ? errorText(error) : '';
+}
+
 const currentRepo = () => state.repos.find(r => r.id === state.repoId);
 const currentWorktree = () => currentRepo()?.worktrees.find(w => w.id === state.worktreeId);
 
@@ -36,7 +48,8 @@ const actions = {
     state.repoId = id;
     state.worktreeId = state.path = null;
     localStorage.setItem('gwm.repo', id);
-    $('#repo-error').hidden = true;
+    errors.delete('#repo-error');
+    showError('#repo-error');
     render();
   },
   selectWorktree(id) {
@@ -92,7 +105,7 @@ function render() {
   const input = $('#base-branch');
   if (document.activeElement !== input) input.value = repo.baseBranch ?? '';
   $('#repo-banner').hidden = !repo.error;
-  $('#repo-banner').textContent = repo.error ?? '';
+  $('#repo-banner').textContent = formatText(repo.error);
   for (const button of document.querySelectorAll('[data-tab]')) {
     button.classList.toggle('selected', button.dataset.tab === state.tab);
   }
@@ -138,7 +151,7 @@ async function updateDiff() {
   const file = (scope === 'base' ? worktree?.sinceBase : worktree?.uncommitted)?.find(f => f.path === state.path);
   if (!file) {
     state.diffKey = state.diffTarget = null;
-    showDiffMessage(state.path ? '该文件已不在当前改动列表中。' : '选择一个文件查看改动。');
+    showDiffMessage(t(state.path ? 'ui.fileGone' : 'ui.selectFile'));
     return;
   }
 
@@ -150,7 +163,7 @@ async function updateDiff() {
   const container = $('#diff');
   if (state.diffTarget !== target) {
     state.diffTarget = target;
-    showDiffMessage('正在读取…');
+    showDiffMessage(t('ui.loading'));
     container.scrollTop = 0;
   }
 
@@ -163,20 +176,34 @@ async function updateDiff() {
   } catch (error) {
     if (state.diffKey !== key) return;
     state.diffKey = null;
-    showDiffMessage(error.status === 404 ? '该文件已不在当前改动列表中。' : error.message);
+    showDiffMessage(error.status === 404 ? t('ui.fileGone') : errorText(error));
   }
 }
 
 // Shared form submission handling: clear the old error, show the new one
 async function attempt(errorSelector, work) {
-  const message = $(errorSelector);
-  message.hidden = true;
+  errors.delete(errorSelector);
+  showError(errorSelector);
   try {
     await work();
   } catch (error) {
-    message.textContent = error.message;
-    message.hidden = false;
+    errors.set(errorSelector, error);
+    showError(errorSelector);
   }
+}
+
+function showPermission() {
+  $('#notify-status').textContent = notify.permissionText();
+  $('#enable-notifications').hidden = !notify.canRequest();
+}
+
+function switchLanguage(next) {
+  setLanguage(next);
+  showPermission();
+  for (const selector of errors.keys()) showError(selector);
+  // The diff pane holds translated text too, so draw it again
+  state.diffKey = state.diffTarget = null;
+  render();
 }
 
 function upsert(repo) {
@@ -209,7 +236,7 @@ function setUpControls() {
 
   $('#remove-repo').addEventListener('click', () => {
     const repo = currentRepo();
-    if (repo && confirm(`停止监控“${repo.name}”并删除它的时间线？仓库文件不受影响。`)) {
+    if (repo && confirm(t('ui.confirmRemove', { name: repo.name }))) {
       attempt('#repo-error', () => api.removeRepository(repo.id));
     }
   });
@@ -238,17 +265,18 @@ function setUpControls() {
     });
   }
 
-  const showPermission = () => {
-    $('#notify-status').textContent = notify.permissionText();
-    $('#enable-notifications').hidden = !notify.canRequest();
-  };
   $('#enable-notifications').addEventListener('click', async () => {
     await notify.requestPermission();
     showPermission();
   });
   showPermission();
+
+  for (const button of document.querySelectorAll('[data-lang]')) {
+    button.addEventListener('click', () => switchLanguage(button.dataset.lang));
+  }
 }
 
+translatePage();
 setUpControls();
 render();
 

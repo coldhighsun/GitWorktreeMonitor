@@ -1,3 +1,5 @@
+import { locale, t } from './i18n.js';
+
 // Creates an element; string children are always inserted as text, so repository data is never parsed as HTML
 export function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
@@ -14,16 +16,16 @@ export function el(tag, props = {}, ...children) {
 
 export const shortSha = sha => (sha ?? '').slice(0, 7);
 
-export const worktreeLabel = w => w.branch ?? `${w.name}（游离 HEAD）`;
+export const worktreeLabel = w => w.branch ?? t('ui.detachedWorktree', { name: w.name });
 
 export function relativeTime(iso) {
-  if (!iso) return '无记录';
+  if (!iso) return t('ui.never');
   const seconds = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
-  if (seconds < 5) return '刚刚';
-  if (seconds < 60) return `${seconds} 秒前`;
-  if (seconds < 3600) return `${Math.floor(seconds / 60)} 分钟前`;
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)} 小时前`;
-  return new Date(iso).toLocaleDateString('zh-CN');
+  if (seconds < 5) return t('ui.justNow');
+  if (seconds < 60) return t('ui.secondsAgo', { count: seconds });
+  if (seconds < 3600) return t('ui.minutesAgo', { count: Math.floor(seconds / 60) });
+  if (seconds < 86400) return t('ui.hoursAgo', { count: Math.floor(seconds / 3600) });
+  return new Date(iso).toLocaleDateString(locale());
 }
 
 // app.js refreshes the text of elements carrying data-time every second

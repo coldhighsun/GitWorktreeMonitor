@@ -8,7 +8,9 @@ async function request(url, method = 'GET', body) {
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch { /* not a JSON response */ }
   if (!response.ok) {
-    const error = new Error(data?.error ?? `请求失败（${response.status}）`);
+    const error = new Error(`Request failed (${response.status})`);
+    // Translated when shown, so a language switch also changes an error already on screen
+    error.text = data?.error ?? { code: 'ui.requestFailed', args: { status: response.status } };
     error.status = response.status;
     throw error;
   }

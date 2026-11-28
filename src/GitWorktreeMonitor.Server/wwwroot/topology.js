@@ -1,4 +1,5 @@
 import { el, shortSha, worktreeLabel } from './dom.js';
+import { t } from './i18n.js';
 
 export function renderTopology(container, repo, selectedId, onSelect) {
   const byId = new Map(repo.worktrees.map(w => [w.id, w]));
@@ -15,7 +16,7 @@ export function renderTopology(container, repo, selectedId, onSelect) {
     },
       el('span', { class: w.isActive ? 'dot' : 'dot idle' }),
       worktreeLabel(w),
-      w.uncommitted.length > 0 && el('span', { class: 'badge' }, `${w.uncommitted.length} 未提交`));
+      w.uncommitted.length > 0 && el('span', { class: 'badge' }, t('ui.uncommittedBadge', { count: w.uncommitted.length })));
   };
 
   const row = (node, text) => el('div', { class: 'node', title: node.subject },
@@ -23,12 +24,12 @@ export function renderTopology(container, repo, selectedId, onSelect) {
     node.worktreeIds.map(chip),
     node.worktreeIds.length === 0 && !node.isBaseHead && el('span', { class: 'fork' }, `◇ ${shortSha(node.sha)}`),
     el('span', { class: 'muted' }, text),
-    node.mergedFrom.map(sha => el('span', { class: 'merged' }, `合并自 ${byHead.get(sha) ?? shortSha(sha)}`)),
+    node.mergedFrom.map(sha => el('span', { class: 'merged' }, t('ui.mergedFrom', { name: byHead.get(sha) ?? shortSha(sha) }))),
     el('span', { class: 'muted subject' }, node.subject));
 
   const branch = node => {
     const text = node.commitsFromParent === 0 ? ''
-      : node.children.length > 0 ? `共享 ${node.commitsFromParent} 个提交` : `独有 ${node.commitsFromParent} 个提交`;
+      : t(node.children.length > 0 ? 'ui.sharedCommits' : 'ui.ownCommits', { count: node.commitsFromParent });
     return el('li', {}, row(node, text), node.children.length > 0 && el('ul', {}, node.children.map(branch)));
   };
 
@@ -39,7 +40,7 @@ export function renderTopology(container, repo, selectedId, onSelect) {
     chain.reverse();
     let ahead = 0;
     return el('ol', { class: 'trunk' }, chain.map((node, index) => {
-      const text = index === 0 ? '' : `之后基准又前进 ${ahead} 个提交`;
+      const text = index === 0 ? '' : t('ui.baseAhead', { count: ahead });
       ahead += node.commitsFromParent;
       const sides = node.children.filter(c => !c.isOnTrunk);
       return el('li', {}, row(node, text), sides.length > 0 && el('ul', {}, sides.map(branch)));
@@ -48,10 +49,10 @@ export function renderTopology(container, repo, selectedId, onSelect) {
 
   const { roots, unrelatedWorktreeIds } = repo.topology;
   container.replaceChildren(el('div', { class: 'topology' }, [
-    roots.length === 0 && el('p', { class: 'muted' }, '还没有可显示的提交。'),
+    roots.length === 0 && el('p', { class: 'muted' }, t('ui.noCommits')),
     ...roots.map(root => root.isOnTrunk ? trunk(root) : el('ul', {}, branch(root))),
     unrelatedWorktreeIds.length > 0 && el('div', { class: 'unrelated' },
-      el('p', { class: 'muted' }, '与基准分支没有共同历史，或分叉点早于最近 2000 个提交：'),
+      el('p', { class: 'muted' }, t('ui.unrelated')),
       unrelatedWorktreeIds.map(chip)),
   ].filter(Boolean)));
 }

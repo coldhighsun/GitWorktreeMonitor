@@ -1,13 +1,5 @@
 import { el, shortSha, timeAgo, worktreeLabel } from './dom.js';
-
-const KIND_LABEL = {
-  added: '增', modified: '改', deleted: '删', renamed: '移', untracked: '新', conflicted: '冲',
-};
-
-const ACTIVITY_LABEL = {
-  fileChanged: '改动', fileModified: '再次修改', fileReverted: '撤销改动', committed: '新提交',
-  headMoved: 'HEAD 移动', branchSwitched: '切换分支', worktreeAdded: '新增 worktree', worktreeRemoved: '移除 worktree',
-};
+import { formatText, locale, t } from './i18n.js';
 
 const sum = (files, key) => files.reduce((total, file) => total + file[key], 0);
 
@@ -24,9 +16,9 @@ export function renderSidebar(container, state, actions) {
         onclick: () => actions.selectRepo(repo.id),
       },
         el('span', { class: 'repo-name' }, repo.name),
-        repo.worktrees.some(w => w.isActive) && el('span', { class: 'dot', title: '有活跃的 worktree' }),
-        repo.overlaps.length > 0 && el('span', { class: 'badge', title: '重叠改动的文件数' }, `⚠ ${repo.overlaps.length}`),
-        repo.error && el('span', { class: 'badge bad', title: repo.error }, '错误')))));
+        repo.worktrees.some(w => w.isActive) && el('span', { class: 'dot', title: t('ui.activeRepository') }),
+        repo.overlaps.length > 0 && el('span', { class: 'badge', title: t('ui.overlapCount') }, `⚠ ${repo.overlaps.length}`),
+        repo.error && el('span', { class: 'badge bad', title: formatText(repo.error) }, t('ui.error'))))));
 }
 
 export function renderCards(container, state, actions) {
@@ -41,20 +33,20 @@ export function renderCards(container, state, actions) {
       onclick: () => actions.selectWorktree(w.id),
     },
       el('span', { class: 'card-title' },
-        w.isActive && el('span', { class: 'dot', title: '活跃' }),
+        w.isActive && el('span', { class: 'dot', title: t('ui.active') }),
         el('span', { class: 'branch' }, worktreeLabel(w)),
-        w.isMain && el('span', { class: 'badge' }, '主目录')),
-      el('span', { class: 'muted' }, `${w.name} · ${shortSha(w.headSha) || '尚无提交'}`),
-      w.isMissing && el('span', { class: 'error' }, '目录缺失'),
-      w.error && el('span', { class: 'error' }, w.error),
+        w.isMain && el('span', { class: 'badge' }, t('ui.mainWorktree'))),
+      el('span', { class: 'muted' }, `${w.name} · ${shortSha(w.headSha) || t('ui.noCommitYet')}`),
+      w.isMissing && el('span', { class: 'error' }, t('ui.missing')),
+      w.error && el('span', { class: 'error' }, formatText(w.error)),
       !w.isMissing && !w.error && [
-        el('span', {}, `未提交 ${files.length} 个文件 `,
+        el('span', {}, t('ui.uncommittedFiles', { count: files.length }), ' ',
           lineCounts(sum(files, 'added'), sum(files, 'removed'))),
         repo.baseBranch && w.ahead !== null && el('span', {},
-          `相对 ${repo.baseBranch}：↑${w.ahead} ↓${w.behind} · ${w.sinceBase.length} 个文件`),
-        w.omittedFiles > 0 && el('span', { class: 'warn' }, `另有 ${w.omittedFiles} 个文件未列出`),
-        overlapping > 0 && el('span', { class: 'warn' }, `⚠ ${overlapping} 个文件与其他 worktree 重叠`),
-        el('span', { class: 'muted' }, '最后活动：', timeAgo(w.lastActivity)),
+          t('ui.sinceBase', { base: repo.baseBranch, ahead: w.ahead, behind: w.behind, count: w.sinceBase.length })),
+        w.omittedFiles > 0 && el('span', { class: 'warn' }, t('ui.omittedFiles', { count: w.omittedFiles })),
+        overlapping > 0 && el('span', { class: 'warn' }, t('ui.overlappingFiles', { count: overlapping })),
+        el('span', { class: 'muted' }, t('ui.lastActivity'), timeAgo(w.lastActivity)),
       ]);
   })));
 }
@@ -63,7 +55,7 @@ export function renderFiles(container, state, actions) {
   const repo = actions.currentRepo();
   const worktree = repo.worktrees.find(w => w.id === state.worktreeId);
   if (!worktree) {
-    container.replaceChildren(el('p', { class: 'muted' }, '请选择一个 worktree。'));
+    container.replaceChildren(el('p', { class: 'muted' }, t('ui.selectWorktree')));
     return;
   }
 
@@ -79,9 +71,9 @@ export function renderFiles(container, state, actions) {
     el('div', { class: 'files-head' },
       el('strong', {}, worktreeLabel(worktree)),
       el('div', { class: 'segmented' },
-        scopeButton('uncommitted', '未提交'),
-        hasBase && scopeButton('base', `相对 ${repo.baseBranch}`))),
-    files.length === 0 ? el('p', { class: 'muted' }, '没有改动。') : el('ul', {}, files.map(file => {
+        scopeButton('uncommitted', t('ui.uncommitted')),
+        hasBase && scopeButton('base', t('ui.relativeToBase', { base: repo.baseBranch })))),
+    files.length === 0 ? el('p', { class: 'muted' }, t('ui.noChanges')) : el('ul', {}, files.map(file => {
       const others = repo.overlaps
         .find(o => o.path === file.path && o.worktreeIds.includes(worktree.id))?.worktreeIds
         .filter(id => id !== worktree.id)
@@ -94,27 +86,30 @@ export function renderFiles(container, state, actions) {
           class: file.path === state.path ? 'selected' : '',
           onclick: () => actions.selectFile(file.path),
         },
-          el('span', { class: `kind ${file.kind}` }, KIND_LABEL[file.kind]),
+          el('span', { class: `kind ${file.kind}` }, t(`file.kind.${file.kind}`)),
           el('span', { class: 'path' }, file.oldPath ? `${file.oldPath} → ${file.path}` : file.path),
-          file.isBinary ? el('span', { class: 'muted' }, '二进制') : lineCounts(file.added, file.removed),
-          others?.length > 0 && el('span', { class: 'warn overlap' }, `⚠ 也被 ${others.join('、')} 修改`)));
+          file.isBinary ? el('span', { class: 'muted' }, t('ui.binary')) : lineCounts(file.added, file.removed),
+          others?.length > 0 && el('span', { class: 'warn overlap' },
+            t('ui.alsoModifiedBy', { names: others.join(t('list.separator')) }))));
     })),
-    worktree.omittedFiles > 0 && el('p', { class: 'warn' }, `文件过多，另有 ${worktree.omittedFiles} 个未列出。`),
+    worktree.omittedFiles > 0 && el('p', { class: 'warn' }, t('ui.tooManyFiles', { count: worktree.omittedFiles })),
   ].filter(Boolean));
 }
 
 export function renderTimeline(container, state, actions) {
   if (state.timeline.length === 0) {
-    container.replaceChildren(el('li', { class: 'muted' }, '暂无记录。工具运行期间的变化会显示在这里。'));
+    container.replaceChildren(el('li', { class: 'muted' }, t('ui.noTimeline')));
     return;
   }
 
-  container.replaceChildren(...state.timeline.map(entry => el('li', {},
-    el('button', { type: 'button', onclick: () => actions.openEntry(entry) },
+  container.replaceChildren(...state.timeline.map(entry => {
+    const detail = entry.text ? formatText(entry.text) : entry.detail;
+    return el('li', {}, el('button', { type: 'button', onclick: () => actions.openEntry(entry) },
       el('span', { class: 'entry-head' },
-        el('time', { title: new Date(entry.time).toLocaleString('zh-CN') },
-          new Date(entry.time).toLocaleTimeString('zh-CN', { hour12: false })),
+        el('time', { title: new Date(entry.time).toLocaleString(locale()) },
+          new Date(entry.time).toLocaleTimeString(locale(), { hour12: false })),
         el('span', { class: 'branch' }, actions.entryLabel(entry))),
-      el('span', {}, el('span', { class: `activity ${entry.kind}` }, ACTIVITY_LABEL[entry.kind]), ' ', entry.path ?? ''),
-      entry.detail && el('span', { class: 'muted' }, entry.detail)))));
+      el('span', {}, el('span', { class: `activity ${entry.kind}` }, t(`activity.kind.${entry.kind}`)), ' ', entry.path ?? ''),
+      detail && el('span', { class: 'muted' }, detail)));
+  }));
 }

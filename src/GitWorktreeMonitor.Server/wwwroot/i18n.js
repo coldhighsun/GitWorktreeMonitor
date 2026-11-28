@@ -1,0 +1,285 @@
+// Every text of the page, in both languages. The server sends message codes ({ code, args, items, cause })
+// and the dictionaries below turn them into sentences.
+const KEY = 'gwm.lang';
+const LOCALES = { zh: 'zh-CN', en: 'en-US' };
+
+const plural = (count, word) => `${count} ${Number(count) === 1 ? word : `${word}s`}`;
+
+// One entry per line between the <language> markers; a server test compares the key sets
+const MESSAGES = {
+  zh: {
+    // <zh>
+    'list.separator': '、',
+
+    'ui.disconnected': '连接已断开，正在重连…',
+    'ui.addRepository': '添加仓库',
+    'ui.addPlaceholder': '仓库或任一 worktree 的路径',
+    'ui.add': '添加',
+    'ui.baseBranch': '当前仓库的基准分支',
+    'ui.basePlaceholder': '留空自动探测',
+    'ui.apply': '应用',
+    'ui.removeRepository': '移除此仓库',
+    'ui.confirmRemove': p => `停止监控“${p.name}”并删除它的时间线？仓库文件不受影响。`,
+    'ui.idleMinutes': '静默多少分钟后提醒',
+    'ui.notifications': '浏览器通知',
+    'ui.pref.newCommit': '新提交',
+    'ui.pref.newOverlap': '新的重叠文件',
+    'ui.pref.idle': '活跃后静默',
+    'ui.enableNotifications': '开启通知权限',
+    'ui.notify.unsupported': '当前浏览器不支持通知。',
+    'ui.notify.granted': '通知已开启，页面保持打开时生效。',
+    'ui.notify.denied': '通知权限被拒绝，请在浏览器的网站设置中允许后刷新页面。',
+    'ui.notify.default': '尚未授予通知权限。',
+    'ui.empty': '还没有监控任何仓库。请在左侧输入路径添加。',
+    'ui.tab.cards': '卡片',
+    'ui.tab.topology': '关系图',
+    'ui.timeline': '时间线',
+    'ui.noTimeline': '暂无记录。工具运行期间的变化会显示在这里。',
+    'ui.requestFailed': p => `请求失败（${p.status}）`,
+
+    'ui.never': '无记录',
+    'ui.justNow': '刚刚',
+    'ui.secondsAgo': p => `${p.count} 秒前`,
+    'ui.minutesAgo': p => `${p.count} 分钟前`,
+    'ui.hoursAgo': p => `${p.count} 小时前`,
+
+    'ui.detached': '游离 HEAD',
+    'ui.detachedWorktree': p => `${p.name}（游离 HEAD）`,
+    'ui.activeRepository': '有活跃的 worktree',
+    'ui.overlapCount': '重叠改动的文件数',
+    'ui.error': '错误',
+    'ui.active': '活跃',
+    'ui.mainWorktree': '主目录',
+    'ui.noCommitYet': '尚无提交',
+    'ui.missing': '目录缺失',
+    'ui.uncommittedFiles': p => `未提交 ${p.count} 个文件`,
+    'ui.sinceBase': p => `相对 ${p.base}：↑${p.ahead} ↓${p.behind} · ${p.count} 个文件`,
+    'ui.omittedFiles': p => `另有 ${p.count} 个文件未列出`,
+    'ui.overlappingFiles': p => `⚠ ${p.count} 个文件与其他 worktree 重叠`,
+    'ui.lastActivity': '最后活动：',
+    'ui.selectWorktree': '请选择一个 worktree。',
+    'ui.uncommitted': '未提交',
+    'ui.relativeToBase': p => `相对 ${p.base}`,
+    'ui.noChanges': '没有改动。',
+    'ui.binary': '二进制',
+    'ui.alsoModifiedBy': p => `⚠ 也被 ${p.names} 修改`,
+    'ui.tooManyFiles': p => `文件过多，另有 ${p.count} 个未列出。`,
+
+    'ui.selectFile': '选择一个文件查看改动。',
+    'ui.fileGone': '该文件已不在当前改动列表中。',
+    'ui.loading': '正在读取…',
+    'ui.binaryDiff': '二进制文件，不显示内容。',
+    'ui.emptyDiff': '没有可显示的内容（空文件，或仅重命名、权限变化）。',
+    'ui.truncatedDiff': '内容过大，仅显示开头部分。',
+
+    'ui.uncommittedBadge': p => `${p.count} 未提交`,
+    'ui.mergedFrom': p => `合并自 ${p.name}`,
+    'ui.sharedCommits': p => `共享 ${p.count} 个提交`,
+    'ui.ownCommits': p => `独有 ${p.count} 个提交`,
+    'ui.baseAhead': p => `之后基准又前进 ${p.count} 个提交`,
+    'ui.noCommits': '还没有可显示的提交。',
+    'ui.unrelated': '与基准分支没有共同历史，或分叉点早于最近 2000 个提交：',
+
+    'file.kind.added': '增',
+    'file.kind.modified': '改',
+    'file.kind.deleted': '删',
+    'file.kind.renamed': '移',
+    'file.kind.untracked': '新',
+    'file.kind.conflicted': '冲',
+
+    'activity.kind.fileChanged': '改动',
+    'activity.kind.fileModified': '再次修改',
+    'activity.kind.fileReverted': '撤销改动',
+    'activity.kind.committed': '新提交',
+    'activity.kind.headMoved': 'HEAD 移动',
+    'activity.kind.branchSwitched': '切换分支',
+    'activity.kind.worktreeAdded': '新增 worktree',
+    'activity.kind.worktreeRemoved': '移除 worktree',
+
+    'activity.bulk': p => `${p.count} 个文件，例如 ${p.items}`,
+    'activity.branchSwitched': p => `${p.from ?? '游离 HEAD'} → ${p.to ?? '游离 HEAD'}`,
+    'activity.detached': '游离 HEAD',
+
+    'alert.title.newCommit': p => `新提交 · ${p.repo}`,
+    'alert.title.newOverlap': p => `重叠改动 · ${p.repo}`,
+    'alert.title.idle': p => `已静默 · ${p.repo}`,
+    'alert.commit': p => `${p.worktree}：${p.commit}`,
+    'alert.overlap': p => `${p.path} 同时被 ${p.items} 修改`,
+    'alert.overlaps': p => `${p.count} 个文件出现重叠改动，例如 ${p.path}`,
+    'alert.idle': p => `${p.worktree} 已 ${p.minutes} 分钟没有变化`,
+
+    'git.timeout': p => `git 执行超时：${p.command}`,
+    'git.exit': p => `git 退出码 ${p.code}`,
+    'git.startFailed': p => p.cause ? `无法启动 git：${p.cause}` : '无法启动 git。',
+    'repo.unavailable': p => `仓库不可用：${p.path}`,
+    'repo.directoryMissing': p => `目录不存在：${p.path}`,
+    'repo.readFailed': p => `读取仓库失败：${p.cause}`,
+    'repo.notMonitorable': p => `不是可监控的 git 仓库（裸仓库需至少有一个 worktree）：${p.path}`,
+    'repo.branchNotFound': p => `找不到分支：${p.name}`,
+    'repo.pathRequired': '请输入仓库路径。',
+    'settings.idleRange': p => `静默提醒时间需在 ${p.min} 到 ${p.max} 分钟之间。`,
+    'diff.readFailed': p => `读取 diff 失败：${p.cause}`,
+    'diff.invalidScope': '无效的 diff 范围。',
+    // </zh>
+  },
+  en: {
+    // <en>
+    'list.separator': ', ',
+
+    'ui.disconnected': 'Disconnected, reconnecting…',
+    'ui.addRepository': 'Add repository',
+    'ui.addPlaceholder': 'Repository or worktree path',
+    'ui.add': 'Add',
+    'ui.baseBranch': 'Base branch of this repository',
+    'ui.basePlaceholder': 'Empty to auto-detect',
+    'ui.apply': 'Apply',
+    'ui.removeRepository': 'Remove repository',
+    'ui.confirmRemove': p => `Stop monitoring “${p.name}” and delete its timeline? Repository files are not touched.`,
+    'ui.idleMinutes': 'Alert after quiet minutes',
+    'ui.notifications': 'Browser notifications',
+    'ui.pref.newCommit': 'New commits',
+    'ui.pref.newOverlap': 'New overlapping files',
+    'ui.pref.idle': 'Quiet after activity',
+    'ui.enableNotifications': 'Enable notifications',
+    'ui.notify.unsupported': 'This browser does not support notifications.',
+    'ui.notify.granted': 'Notifications are on while this page stays open.',
+    'ui.notify.denied': 'Notifications are blocked. Allow them in the browser site settings, then reload.',
+    'ui.notify.default': 'Notification permission not granted yet.',
+    'ui.empty': 'No repository is monitored yet. Enter a path on the left to add one.',
+    'ui.tab.cards': 'Cards',
+    'ui.tab.topology': 'Graph',
+    'ui.timeline': 'Timeline',
+    'ui.noTimeline': 'Nothing yet. Changes made while the tool is running show up here.',
+    'ui.requestFailed': p => `Request failed (${p.status})`,
+
+    'ui.never': 'never',
+    'ui.justNow': 'just now',
+    'ui.secondsAgo': p => `${p.count} s ago`,
+    'ui.minutesAgo': p => `${p.count} min ago`,
+    'ui.hoursAgo': p => `${p.count} h ago`,
+
+    'ui.detached': 'detached HEAD',
+    'ui.detachedWorktree': p => `${p.name} (detached HEAD)`,
+    'ui.activeRepository': 'Has an active worktree',
+    'ui.overlapCount': 'Files with overlapping changes',
+    'ui.error': 'Error',
+    'ui.active': 'Active',
+    'ui.mainWorktree': 'main worktree',
+    'ui.noCommitYet': 'no commit yet',
+    'ui.missing': 'Directory missing',
+    'ui.uncommittedFiles': p => `${plural(p.count, 'uncommitted file')}`,
+    'ui.sinceBase': p => `vs ${p.base}: ↑${p.ahead} ↓${p.behind} · ${plural(p.count, 'file')}`,
+    'ui.omittedFiles': p => `${plural(p.count, 'more file')} not listed`,
+    'ui.overlappingFiles': p => `⚠ ${plural(p.count, 'file')} overlapping with other worktrees`,
+    'ui.lastActivity': 'Last activity: ',
+    'ui.selectWorktree': 'Select a worktree.',
+    'ui.uncommitted': 'Uncommitted',
+    'ui.relativeToBase': p => `vs ${p.base}`,
+    'ui.noChanges': 'No changes.',
+    'ui.binary': 'binary',
+    'ui.alsoModifiedBy': p => `⚠ also changed by ${p.names}`,
+    'ui.tooManyFiles': p => `Too many files: ${p.count} more not listed.`,
+
+    'ui.selectFile': 'Select a file to see its changes.',
+    'ui.fileGone': 'This file is no longer in the change list.',
+    'ui.loading': 'Loading…',
+    'ui.binaryDiff': 'Binary file, content not shown.',
+    'ui.emptyDiff': 'Nothing to show (empty file, or only a rename or permission change).',
+    'ui.truncatedDiff': 'Content too large, only the beginning is shown.',
+
+    'ui.uncommittedBadge': p => `${p.count} uncommitted`,
+    'ui.mergedFrom': p => `merged from ${p.name}`,
+    'ui.sharedCommits': p => `${plural(p.count, 'shared commit')}`,
+    'ui.ownCommits': p => `${plural(p.count, 'own commit')}`,
+    'ui.baseAhead': p => `base moved ${plural(p.count, 'commit')} further`,
+    'ui.noCommits': 'No commits to show yet.',
+    'ui.unrelated': 'No shared history with the base branch, or forked before the latest 2000 commits:',
+
+    'file.kind.added': 'A',
+    'file.kind.modified': 'M',
+    'file.kind.deleted': 'D',
+    'file.kind.renamed': 'R',
+    'file.kind.untracked': 'U',
+    'file.kind.conflicted': 'C',
+
+    'activity.kind.fileChanged': 'Changed',
+    'activity.kind.fileModified': 'Modified again',
+    'activity.kind.fileReverted': 'Reverted',
+    'activity.kind.committed': 'Committed',
+    'activity.kind.headMoved': 'HEAD moved',
+    'activity.kind.branchSwitched': 'Switched branch',
+    'activity.kind.worktreeAdded': 'Worktree added',
+    'activity.kind.worktreeRemoved': 'Worktree removed',
+
+    'activity.bulk': p => `${plural(p.count, 'file')}, e.g. ${p.items}`,
+    'activity.branchSwitched': p => `${p.from ?? 'detached HEAD'} → ${p.to ?? 'detached HEAD'}`,
+    'activity.detached': 'detached HEAD',
+
+    'alert.title.newCommit': p => `New commit · ${p.repo}`,
+    'alert.title.newOverlap': p => `Overlapping changes · ${p.repo}`,
+    'alert.title.idle': p => `Gone quiet · ${p.repo}`,
+    'alert.commit': p => `${p.worktree}: ${p.commit}`,
+    'alert.overlap': p => `${p.path} is changed by ${p.items}`,
+    'alert.overlaps': p => `${plural(p.count, 'file')} started overlapping, e.g. ${p.path}`,
+    'alert.idle': p => `${p.worktree} has not changed for ${plural(p.minutes, 'minute')}`,
+
+    'git.timeout': p => `git timed out: ${p.command}`,
+    'git.exit': p => `git exited with code ${p.code}`,
+    'git.startFailed': p => p.cause ? `Could not start git: ${p.cause}` : 'Could not start git.',
+    'repo.unavailable': p => `Repository unavailable: ${p.path}`,
+    'repo.directoryMissing': p => `Directory not found: ${p.path}`,
+    'repo.readFailed': p => `Failed to read the repository: ${p.cause}`,
+    'repo.notMonitorable': p => `Not a git repository that can be monitored (a bare repository needs at least one worktree): ${p.path}`,
+    'repo.branchNotFound': p => `Branch not found: ${p.name}`,
+    'repo.pathRequired': 'Enter a repository path.',
+    'settings.idleRange': p => `The quiet time must be between ${p.min} and ${p.max} minutes.`,
+    'diff.readFailed': p => `Failed to read the diff: ${p.cause}`,
+    'diff.invalidScope': 'Invalid diff scope.',
+    // </en>
+  },
+};
+
+function initialLanguage() {
+  const stored = localStorage.getItem(KEY);
+  if (Object.hasOwn(MESSAGES, stored)) return stored;
+  return navigator.language?.toLowerCase().startsWith('zh') ? 'zh' : 'en';
+}
+
+let current = initialLanguage();
+
+export const language = () => current;
+
+export const locale = () => LOCALES[current];
+
+// An unknown key is shown as is, so a missing translation stays visible
+export function t(key, params = {}) {
+  if (!Object.hasOwn(MESSAGES[current], key)) return key;
+  const message = MESSAGES[current][key];
+  return typeof message === 'function' ? message(params) : message;
+}
+
+export function formatText(text) {
+  if (!text) return '';
+  if (text.code === 'raw') return text.args?.text ?? '';
+  const params = { ...text.args };
+  if (text.items) params.items = text.items.join(t('list.separator'));
+  if (text.cause) params.cause = formatText(text.cause);
+  return t(text.code, params);
+}
+
+// Static elements of index.html name their key in data-i18n or data-i18n-placeholder
+export function translatePage() {
+  document.documentElement.lang = locale();
+  for (const node of document.querySelectorAll('[data-i18n]')) node.textContent = t(node.dataset.i18n);
+  for (const node of document.querySelectorAll('[data-i18n-placeholder]')) node.placeholder = t(node.dataset.i18nPlaceholder);
+  for (const button of document.querySelectorAll('[data-lang]')) {
+    button.classList.toggle('selected', button.dataset.lang === current);
+    button.setAttribute('aria-pressed', String(button.dataset.lang === current));
+  }
+}
+
+export function setLanguage(next) {
+  current = next;
+  localStorage.setItem(KEY, next);
+  translatePage();
+}
