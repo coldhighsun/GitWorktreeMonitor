@@ -33,9 +33,9 @@ function commitList(key, commits) {
   const draw = () => {
     const shown = fullLists.has(key) ? commits : commits.slice(0, collapsedCount);
     const hidden = commits.length - shown.length;
+    // Commits arrive newest first; list them oldest first, so the hidden older ones belong on top
     // replaceChildren would render false as text, so filter first
     box.replaceChildren(...[
-      ...shown.map(commitRow),
       hidden > 0 && el('button', {
         type: 'button',
         onclick: () => {
@@ -43,6 +43,7 @@ function commitList(key, commits) {
           draw();
         },
       }, t('ui.moreCommits', { count: hidden })),
+      ...shown.toReversed().map(commitRow),
     ].filter(Boolean));
   };
   draw();
