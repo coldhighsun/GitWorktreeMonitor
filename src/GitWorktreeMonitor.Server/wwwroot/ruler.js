@@ -50,8 +50,9 @@ function commitList(key, commits) {
   return box;
 }
 
-// One row of the ruler, with a button that opens its commits underneath
-function row(key, commits, label, track, status) {
+// One row of the ruler, with a button that opens its commits underneath,
+// or on top when above is set; header is a line that stays directly over the row
+function row(key, commits, label, track, status, { above = false, header } = {}) {
   const group = el('div', { class: 'row-group' });
   let list = null;
   const toggle = commits.length > 0 && el('button', {
@@ -61,22 +62,27 @@ function row(key, commits, label, track, status) {
     onclick: () => {
       if (!openRows.delete(key)) openRows.add(key);
       show();
+      // Commits on top push the row down, possibly out of view
+      if (above) toggle.scrollIntoView({ block: 'nearest' });
     },
   });
   const show = () => {
     const open = openRows.has(key);
-    toggle.textContent = open ? '▾' : '▸';
+    toggle.textContent = open ? (above ? '▴' : '▾') : '▸';
     toggle.setAttribute('aria-expanded', String(open));
     list?.remove();
     list = open ? commitList(key, commits) : null;
-    if (list) group.append(list);
+    if (!list) return;
+    if (above) group.prepend(list);
+    else group.append(list);
   };
-  group.append(el('div', { class: 'row' },
+  // append would render a missing header as text, so filter first
+  group.append(...[header, el('div', { class: 'row' },
     toggle || el('span'),
     el('span', { class: 'label' }, label),
     // Before the track, so the status stays visible when a wide track has to scroll
     el('span', { class: 'status' }, status),
-    track));
+    track)].filter(Boolean));
   if (toggle) show();
   return group;
 }
@@ -139,7 +145,9 @@ export function renderRuler(container, repo, selectedId, onSelect) {
     track(
       mark('line main', stopX(0), stopX(stops.length - 1) - stopX(0)),
       stops.map((stop, index) => mark('point main', stopX(index), undefined, { title: shortSha(stop.sha) }))),
-    el('span', { class: 'sha' }, shortSha(tip.sha)));
+    el('span', { class: 'sha' }, shortSha(tip.sha)),
+    // The commits go on top, which leaves the newest one next to the branch
+    { above: true, header: gaps });
 
   const branchMarks = lane => {
     const from = stopX(stopIndex.get(lane.forkSha));
@@ -165,7 +173,6 @@ export function renderRuler(container, repo, selectedId, onSelect) {
   ];
 
   const ruler = el('div', { class: 'ruler' }, [
-    gaps,
     baseRow,
     ...lanes.map(lane => row(`${repo.id}:${lane.worktreeIds[0]}`, lane.commits,
       lane.worktreeIds.map(chip), track(branchMarks(lane)), laneStatus(lane))),
