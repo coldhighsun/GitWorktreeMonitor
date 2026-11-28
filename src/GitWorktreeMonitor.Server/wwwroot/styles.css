@@ -110,14 +110,19 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .diff tr.removed { background: var(--minus-bg); }
 .diff tr.hunk { color: var(--muted); background: var(--selected); }
 
-.ruler { width: max-content; min-width: 100%; }
-/* Rows touch each other so the guides read as continuous lines; --track is set by ruler.js */
-.row { display: grid; grid-template-columns: 22px 160px 180px var(--track); column-gap: 6px; min-height: 32px; }
+/* The columns live here and rows borrow them, so the name column fits the longest name; --track is set by ruler.js */
+.ruler { display: grid; grid-template-columns: 22px minmax(120px, max-content) 180px var(--track); column-gap: 6px; width: max-content; min-width: 100%; }
+.row-group, .row { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; }
+/* Rows touch each other so the guides read as continuous lines */
+.row { min-height: 32px; }
 .row > * { align-self: center; }
 .row.gaps { min-height: 18px; }
 .toggle { background: none; border-color: transparent; padding: 0 4px; }
-.label { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; padding: 2px 0; }
-.chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; text-align: left; overflow-wrap: anywhere; }
+/* The maximum width also caps the column */
+.label { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; max-width: 360px; padding: 2px 0; }
+.chip { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+.chip > .dot, .chip > .badge { flex: none; }
+.name, .label > .base { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row > .track { position: relative; align-self: stretch; }
 .track > span { position: absolute; top: 50%; }
 .track > .guide { top: 0; bottom: 0; border-left: 1px solid var(--border); }
@@ -135,13 +140,14 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .sha { font-family: ui-monospace, Consolas, monospace; color: var(--muted); }
 .merged { border: 1px dashed var(--muted); border-radius: 4px; padding: 0 6px; font-size: 11px; color: var(--muted); }
 .subject { max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
-.commits { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 2px 0 6px 40px; }
+/* contain keeps long subjects from widening the columns */
+.commits { grid-column: 1 / -1; contain: inline-size; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 2px 0 6px 40px; }
 .commit { display: flex; align-items: baseline; gap: 8px; max-width: 100%; font-size: 12px; }
 .commit span { white-space: nowrap; }
 .commit .subject { min-width: 0; }
 .commits button { font-size: 11px; padding: 0 6px; }
 /* contain keeps the long message from widening the ruler */
-.unrelated { contain: inline-size; margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.unrelated { grid-column: 1 / -1; contain: inline-size; margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .unrelated p { flex-basis: 100%; margin: 0; }
 
 .timeline li + li { border-top: 1px solid var(--border); }

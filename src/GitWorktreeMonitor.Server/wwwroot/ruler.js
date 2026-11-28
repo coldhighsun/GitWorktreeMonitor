@@ -90,11 +90,12 @@ export function renderRuler(container, repo, selectedId, onSelect) {
     return el('button', {
       type: 'button',
       class: `chip${id === selectedId ? ' selected' : ''}`,
-      title: w.error ? `${w.path}\n${formatText(w.error)}` : w.path,
+      // The name may be cut off, so the tooltip repeats it
+      title: [worktreeLabel(w), w.path, w.error && formatText(w.error)].filter(Boolean).join('\n'),
       onclick: () => onSelect(id),
     },
       el('span', { class: w.isActive ? 'dot' : 'dot idle' }),
-      worktreeLabel(w),
+      el('span', { class: 'name' }, worktreeLabel(w)),
       // Shown on the chip because a lane can hold both readable and broken worktrees
       w.isMissing && el('span', { class: 'badge bad' }, t('ui.missing')),
       w.error && el('span', { class: 'badge bad' }, t('ui.error')),
@@ -133,7 +134,7 @@ export function renderRuler(container, repo, selectedId, onSelect) {
     })));
 
   const baseRow = row(`${repo.id}:base`, baseCommits,
-    [el('span', { class: 'base' }, repo.baseBranch), baseWorktreeIds.map(chip)],
+    [el('span', { class: 'base', title: repo.baseBranch }, repo.baseBranch), baseWorktreeIds.map(chip)],
     track(
       mark('line main', stopX(0), stopX(stops.length - 1) - stopX(0)),
       stops.map((stop, index) => mark('point main', stopX(index), undefined, { title: shortSha(stop.sha) }))),
