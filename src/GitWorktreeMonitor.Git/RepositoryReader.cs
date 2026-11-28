@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using GitWorktreeMonitor.Contracts;
 
 namespace GitWorktreeMonitor.Git;
@@ -18,6 +19,9 @@ public sealed class RepositoryReader(GitRunner git)
 
     private static readonly StringComparison PathComparison =
         OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+
+    // 按 worktree 缓存上次结果：status 与基准提交都没变时不必再跑其他命令
+    private readonly ConcurrentDictionary<string, (string Key, WorktreeSnapshot Snapshot)> _cache = new();
 
     /// <summary>定位 <paramref name="path"/> 所属仓库；不是可监控的仓库时返回 null。</summary>
     public async Task<RepositoryLocation?> LocateAsync(string path, CancellationToken ct = default)
@@ -70,8 +74,10 @@ public sealed class RepositoryReader(GitRunner git)
     }
 
     /// <summary>读取一个 worktree 的状态；失败记录在快照里而不抛出。</summary>
+    /// <param name="baseCommit">基准分支当前的提交号；提供后未变化的 worktree 只需运行一次 status。</param>
     public async Task<WorktreeSnapshot> ReadWorktreeAsync(
-        WorktreeEntry entry, bool isMain, string? baseBranch, IReadOnlyList<string> allWorktreePaths, CancellationToken ct = default)
+        WorktreeEntry entry, bool isMain, string? baseBranch, IReadOnlyList<string> allWorktreePaths,
+        CancellationToken ct = default, string? baseCommit = null)
     {
         var path = PathIds.Normalize(entry.Path);
         var empty = new WorktreeSnapshot(
@@ -85,7 +91,7 @@ public sealed class RepositoryReader(GitRunner git)
 
         try
         {
-            return await ReadPresentAsync(empty, baseBranch, NestedPrefixes(path, allWorktreePaths), ct);
+            return await ReadPresentAsync(empty, baseBranch, baseCommit, NestedPrefixes(path, allWorktreePaths), ct);
         }
         catch (Exception e) when (e is GitException or IOException or UnauthorizedAccessException)
         {
@@ -142,12 +148,21 @@ public sealed class RepositoryReader(GitRunner git)
     }
 
     private async Task<WorktreeSnapshot> ReadPresentAsync(
-        WorktreeSnapshot snapshot, string? baseBranch, IReadOnlyList<string> nested, CancellationToken ct)
+        WorktreeSnapshot snapshot, string? baseBranch, string? baseCommit, IReadOnlyList<string> nested, CancellationToken ct)
     {
         var path = snapshot.Path;
-        var status = GitParsers.ParseStatus(
-            await git.RunCheckedAsync(path, ["status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all"], ct));
+        var output = await git.RunCheckedAsync(path, ["status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all"], ct);
+        var status = GitParsers.ParseStatus(output);
         var entries = status.Entries.Where(e => !IsNested(e.Path, nested)).ToList();
+
+        // 有基准分支却不知道它指向哪里时，无法判断缓存是否过期
+        var key = baseBranch is not null && baseCommit is null
+            ? null
+            : string.Join('\n', entries
+                .Select(e => Fingerprint(e.Kind, Path.Combine(path, e.Path)))
+                .Prepend($"{snapshot.IsMain}|{baseBranch}|{baseCommit}|{string.Join('|', nested)}|{output}"));
+        if (key is not null && _cache.TryGetValue(path, out var cached) && cached.Key == key)
+            return cached.Snapshot;
 
         CommitInfo? headInfo = null;
         if (status.HeadSha is not null)
@@ -199,7 +214,7 @@ public sealed class RepositoryReader(GitRunner git)
             .Append(headInfo?.Time)
             .Max();
 
-        return snapshot with
+        var result = snapshot with
         {
             Branch = status.Branch,
             HeadSha = status.HeadSha,
@@ -211,6 +226,9 @@ public sealed class RepositoryReader(GitRunner git)
             OmittedFiles = omitted,
             LastActivity = lastActivity,
         };
+        if (key is not null)
+            _cache[path] = (key, result);
+        return result;
     }
 
     private async Task<(IReadOnlyList<FileChange> Files, int Omitted)> DescribeAsync(

@@ -4,6 +4,10 @@
     <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
     <!-- 网页资源嵌入程序集，发布产物不再附带 wwwroot -->
     <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
+    <!-- 单文件发布时只产出一个 exe：不生成 IIS 配置，原生库一并打包 -->
+    <IsTransformWebConfigDisabled>true</IsTransformWebConfigDisabled>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../GitWorktreeMonitor.Core/GitWorktreeMonitor.Core.csproj" />

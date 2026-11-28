@@ -15,12 +15,17 @@ public sealed class GitRunner(TimeSpan? timeout = null, int maxConcurrency = 4)
 {
     private readonly TimeSpan _timeout = timeout ?? TimeSpan.FromSeconds(20);
     private readonly SemaphoreSlim _slots = new(maxConcurrency, maxConcurrency);
+    private long _invocations;
+
+    /// <summary>累计启动过的 git 命令数，用于观察开销。</summary>
+    public long Invocations => Interlocked.Read(ref _invocations);
 
     /// <summary>运行 git；非零退出码不抛异常。</summary>
     /// <param name="maxOutputChars">超过该长度时终止进程并返回截断结果。</param>
     public async Task<GitResult> RunAsync(string workingDirectory, IReadOnlyList<string> args, CancellationToken ct = default, int? maxOutputChars = null)
     {
         await _slots.WaitAsync(ct);
+        Interlocked.Increment(ref _invocations);
         try
         {
             using var process = Start(workingDirectory, args);

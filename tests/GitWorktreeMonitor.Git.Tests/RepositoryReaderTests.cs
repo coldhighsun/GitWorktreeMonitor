@@ -247,6 +247,47 @@ public class RepositoryReaderTests
     }
 
     [Fact]
+    public async Task Read_Unchanged_CostsOneGitCallAndRereadsOnAnyChange()
+    {
+        var git = new GitRunner();
+        var reader = new RepositoryReader(git);
+        using var repo = await TestRepo.CreateAsync();
+        var linked = await repo.AddWorktreeAsync("wt", "feat/a");
+        repo.Write("feature.txt", "x\n", linked);
+        await repo.CommitAllAsync("feature", linked);
+        repo.Write("draft.txt", "1\n", linked);
+        var entry = (await reader.ListWorktreesAsync(repo.Root, Ct))[1];
+
+        async Task<(WorktreeSnapshot Snapshot, long Calls)> ReadAsync()
+        {
+            var main = await reader.ResolveCommitAsync(repo.Root, "main", Ct);
+            var before = git.Invocations;
+            var snapshot = await reader.ReadWorktreeAsync(entry, false, "main", [entry.Path], Ct, main);
+            return (snapshot, git.Invocations - before);
+        }
+
+        var first = await ReadAsync();
+        var second = await ReadAsync();
+
+        Assert.Equal(1, second.Calls);
+        Assert.Equal(first.Snapshot, second.Snapshot);
+
+        repo.Write("draft.txt", "1\n2\n", linked);
+        var edited = await ReadAsync();
+        Assert.Equal(2, edited.Snapshot.Uncommitted.Single().Added);
+
+        repo.Write("on-main.txt", "m\n");
+        await repo.CommitAllAsync("main moves");
+        var moved = await ReadAsync();
+        Assert.Equal(1, moved.Snapshot.Behind);
+
+        await repo.CommitAllAsync("draft", linked);
+        var committed = await ReadAsync();
+        Assert.Empty(committed.Snapshot.Uncommitted);
+        Assert.Equal(2, committed.Snapshot.Ahead);
+    }
+
+    [Fact]
     public async Task Read_DoesNotRewriteIndex()
     {
         using var repo = await TestRepo.CreateAsync();

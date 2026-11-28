@@ -28,6 +28,7 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
     private readonly Dictionary<string, DateTimeOffset> _activity = [];
     private RepositorySnapshot? _baseline;
     private string? _commonDir;
+    private RepositoryLocation? _location;
     private string? _topologyKey;
     private Topology _topology = new([], []);
     private string _published = "";
@@ -83,6 +84,7 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
             catch (Exception e) when (e is GitException or IOException or UnauthorizedAccessException)
             {
                 // 保留上次的内容，只标记错误，避免把读取失败当成 worktree 被删
+                _location = null;
                 Publish(_snapshot with { Error = e.Message });
                 SyncWatchers(_snapshot.Worktrees);
                 return;
@@ -116,13 +118,15 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
     private async Task<RepositorySnapshot> ReadAsync(IReadOnlySet<string>? only, CancellationToken ct)
     {
         var reader = _context.Reader;
-        var location = await reader.LocateAsync(Config.Path, ct)
+        // 仓库位置只定位一次，读取失败后重新定位
+        var location = _location ??= await reader.LocateAsync(Config.Path, ct)
             ?? throw new GitException($"仓库不可用：{Config.Path}");
         _commonDir = location.CommonDir;
 
         var entries = await reader.ListWorktreesAsync(location.MainPath, ct);
         var paths = entries.Select(e => e.Path).ToList();
         var baseBranch = await reader.ResolveBaseBranchAsync(location.MainPath, Config.BaseBranch, ct);
+        var baseCommit = baseBranch is null ? null : await reader.ResolveCommitAsync(location.MainPath, baseBranch, ct);
         var cached = only is null || _baseline is null || _baseline.BaseBranch != baseBranch
             ? []
             : _baseline.Worktrees.ToDictionary(w => w.Id);
@@ -132,10 +136,10 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
             var id = PathIds.For(entry.Path);
             return !(only?.Contains(id) ?? true) && cached.TryGetValue(id, out var previous)
                 ? Task.FromResult(previous)
-                : reader.ReadWorktreeAsync(entry, index == 0, baseBranch, paths, ct);
+                : reader.ReadWorktreeAsync(entry, index == 0, baseBranch, paths, ct, baseCommit);
         }));
 
-        await UpdateTopologyAsync(location.MainPath, baseBranch, worktrees, ct);
+        await UpdateTopologyAsync(location.MainPath, baseCommit, worktrees, ct);
 
         return new RepositorySnapshot(
             Config.Id, Path.GetFileName(location.MainPath), location.MainPath, baseBranch,
@@ -143,14 +147,14 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
     }
 
     private async Task UpdateTopologyAsync(
-        string mainPath, string? baseBranch, IReadOnlyList<WorktreeSnapshot> worktrees, CancellationToken ct)
+        string mainPath, string? baseCommit, IReadOnlyList<WorktreeSnapshot> worktrees, CancellationToken ct)
     {
         var tips = worktrees
             .Where(w => w.HeadSha is not null)
             .Select(w => new TopologyTip(w.HeadSha!, w.Id, false))
             .ToList();
-        if (baseBranch is not null && await _context.Reader.ResolveCommitAsync(mainPath, baseBranch, ct) is { } baseSha)
-            tips.Insert(0, new TopologyTip(baseSha, null, true));
+        if (baseCommit is not null)
+            tips.Insert(0, new TopologyTip(baseCommit, null, true));
 
         var key = string.Join('|', tips.Select(t => $"{t.Sha}:{t.WorktreeId}:{t.IsBase}"));
         if (key == _topologyKey)
