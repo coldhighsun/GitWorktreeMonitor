@@ -137,6 +137,32 @@ public sealed class StorageTests : IDisposable
     }
 
     [Fact]
+    public void Timeline_ReadsLinesWithoutText()
+    {
+        Directory.CreateDirectory(Path.Combine(_dir, "timeline"));
+        File.WriteAllText(Path.Combine(_dir, "timeline", "repo.jsonl"),
+            """{"id":"old","time":"2026-01-01T12:00:00+00:00","repositoryId":"repo","worktreeId":"wt","worktreeName":"wt","kind":"FileChanged","path":null,"detail":"25 个文件"}""" + Environment.NewLine);
+
+        var entry = Assert.Single(new TimelineStore(_dir).Read("repo", 10));
+
+        Assert.Equal("25 个文件", entry.Detail);
+        Assert.Null(entry.Text);
+    }
+
+    [Fact]
+    public void Timeline_RoundTripsText()
+    {
+        var text = new UiText(TextCodes.ActivityBulk, new Dictionary<string, string> { ["count"] = "25" }, ["a", "b"]);
+        new TimelineStore(_dir).Append("repo", [Entry("1", 0) with { Path = null, Text = text }]);
+
+        var loaded = Assert.Single(new TimelineStore(_dir).Read("repo", 10)).Text!;
+
+        Assert.Equal(TextCodes.ActivityBulk, loaded.Code);
+        Assert.Equal("25", loaded.Args!["count"]);
+        Assert.Equal(["a", "b"], loaded.Items);
+    }
+
+    [Fact]
     public void Timeline_Delete()
     {
         var store = new TimelineStore(_dir);

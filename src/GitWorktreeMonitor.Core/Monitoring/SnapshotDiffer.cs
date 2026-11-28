@@ -14,16 +14,19 @@ public static class SnapshotDiffer
             return [];
 
         var entries = new List<ActivityEntry>();
-        void Add(WorktreeSnapshot worktree, ActivityKind kind, string detail, string? path = null) =>
+        void Add(WorktreeSnapshot worktree, ActivityKind kind, string detail, string? path = null, UiText? text = null) =>
             entries.Add(new ActivityEntry(
-                Guid.NewGuid().ToString("N"), now, current.Id, worktree.Id, worktree.Name, kind, path, detail));
+                Guid.NewGuid().ToString("N"), now, current.Id, worktree.Id, worktree.Name, kind, path, detail, text));
+        void AddBranch(WorktreeSnapshot worktree, ActivityKind kind) =>
+            Add(worktree, kind, worktree.Branch ?? "",
+                text: worktree.Branch is null ? UiText.Of(TextCodes.ActivityDetached) : null);
 
         var before = previous.Worktrees.ToDictionary(w => w.Id);
         foreach (var worktree in current.Worktrees)
         {
             if (!before.Remove(worktree.Id, out var old))
             {
-                Add(worktree, ActivityKind.WorktreeAdded, BranchName(worktree.Branch));
+                AddBranch(worktree, ActivityKind.WorktreeAdded);
                 continue;
             }
 
@@ -34,7 +37,10 @@ public static class SnapshotDiffer
             var headChanged = old.HeadSha != worktree.HeadSha;
             if (branchChanged)
             {
-                Add(worktree, ActivityKind.BranchSwitched, $"{BranchName(old.Branch)} → {BranchName(worktree.Branch)}");
+                if (old.Branch is { } from && worktree.Branch is { } to)
+                    Add(worktree, ActivityKind.BranchSwitched, $"{from} → {to}");
+                else
+                    Add(worktree, ActivityKind.BranchSwitched, "", text: Switched(old.Branch, worktree.Branch));
             }
             else if (headChanged && worktree.Head is { } head)
             {
@@ -70,8 +76,8 @@ public static class SnapshotDiffer
         {
             if (files.Count > BulkThreshold)
             {
-                var examples = string.Join('、', files.Select(f => f.Path).Order(StringComparer.Ordinal).Take(3));
-                Add(worktree, kind, $"{files.Count} 个文件，例如 {examples}");
+                var examples = files.Select(f => f.Path).Order(StringComparer.Ordinal).Take(3).ToList();
+                Add(worktree, kind, "", text: UiText.Of(TextCodes.ActivityBulk, ("count", files.Count)) with { Items = examples });
                 return;
             }
 
@@ -80,12 +86,17 @@ public static class SnapshotDiffer
         }
 
         foreach (var removed in before.Values)
-            Add(removed, ActivityKind.WorktreeRemoved, BranchName(removed.Branch));
+            AddBranch(removed, ActivityKind.WorktreeRemoved);
 
         return entries;
     }
 
     private static bool Unreadable(WorktreeSnapshot worktree) => worktree.IsMissing || worktree.Error is not null;
 
-    private static string BranchName(string? branch) => branch ?? "游离 HEAD";
+    // A side with a detached HEAD has no argument, and the client names it in its language
+    private static UiText Switched(string? from, string? to) => UiText.Of(
+        TextCodes.ActivityBranchSwitched,
+        [.. new (string Name, string? Value)[] { ("from", from), ("to", to) }
+            .Where(a => a.Value is not null)
+            .Select(a => (a.Name, (object)a.Value!))]);
 }

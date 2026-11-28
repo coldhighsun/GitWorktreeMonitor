@@ -61,7 +61,9 @@ public class SnapshotDifferTests
         var entry = Assert.Single(Diff(before, after));
 
         Assert.Equal(ActivityKind.BranchSwitched, entry.Kind);
-        Assert.Equal("main → 游离 HEAD", entry.Detail);
+        Assert.Equal("activity.branchSwitched", entry.Text!.Code);
+        Assert.Equal("main", entry.Text.Args!["from"]);
+        Assert.False(entry.Text.Args.ContainsKey("to"));
     }
 
     [Fact]
@@ -85,7 +87,9 @@ public class SnapshotDifferTests
 
         var summary = Assert.Single(entries, e => e.Kind == ActivityKind.FileChanged);
         Assert.Null(summary.Path);
-        Assert.Equal("25 个文件，例如 deps/00.js、deps/01.js、deps/02.js", summary.Detail);
+        Assert.Equal("activity.bulk", summary.Text!.Code);
+        Assert.Equal("25", summary.Text.Args!["count"]);
+        Assert.Equal(["deps/00.js", "deps/01.js", "deps/02.js"], summary.Text.Items);
         Assert.Equal("kept", Assert.Single(entries, e => e.Kind == ActivityKind.FileModified).Path);
         var reverted = Assert.Single(Diff(installed, clean), e => e.Kind == ActivityKind.FileReverted);
         Assert.Null(reverted.Path);

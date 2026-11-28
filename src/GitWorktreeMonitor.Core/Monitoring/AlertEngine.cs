@@ -24,28 +24,32 @@ public sealed class AlertEngine
             var sha = worktrees[entry.WorktreeId].HeadSha;
             alerts.Add(new Alert(
                 $"commit:{entry.WorktreeId}:{sha}", AlertKind.NewCommit, current.Id, entry.WorktreeId,
-                $"新提交 · {current.Name}", $"{Label(worktrees[entry.WorktreeId])}：{entry.Detail}", now));
+                current.Name,
+                UiText.Of(TextCodes.AlertCommit, ("worktree", Label(worktrees[entry.WorktreeId])), ("commit", entry.Detail)),
+                now));
         }
 
         if (previous is not null)
         {
             var known = previous.Overlaps.Select(OverlapKey).ToHashSet();
             var added = current.Overlaps.Where(o => !known.Contains(OverlapKey(o))).ToList();
-            Alert OverlapAlert(Overlap first, string body) => new(
+            Alert OverlapAlert(Overlap first, UiText body) => new(
                 $"overlap:{current.Id}:{OverlapKey(first)}", AlertKind.NewOverlap, current.Id, null,
-                $"重叠改动 · {current.Name}", body, now);
+                current.Name, body, now);
 
             // Send a single summary when many overlaps appear at once, to avoid a flood of notifications
             if (added.Count > MaxSeparateOverlaps)
             {
-                alerts.Add(OverlapAlert(added[0], $"{added.Count} 个文件出现重叠改动，例如 {added[0].Path}"));
+                alerts.Add(OverlapAlert(added[0],
+                    UiText.Of(TextCodes.AlertOverlaps, ("count", added.Count), ("path", added[0].Path))));
             }
             else
             {
                 foreach (var overlap in added)
                 {
-                    var names = string.Join("、", overlap.WorktreeIds.Where(worktrees.ContainsKey).Select(id => Label(worktrees[id])));
-                    alerts.Add(OverlapAlert(overlap, $"{overlap.Path} 同时被 {names} 修改"));
+                    var names = overlap.WorktreeIds.Where(worktrees.ContainsKey).Select(id => Label(worktrees[id])).ToList();
+                    alerts.Add(OverlapAlert(overlap,
+                        UiText.Of(TextCodes.AlertOverlap, ("path", overlap.Path)) with { Items = names }));
                 }
             }
         }
@@ -67,7 +71,9 @@ public sealed class AlertEngine
                     var minutes = (int)(now - state.LastActivity).TotalMinutes;
                     alerts.Add(new Alert(
                         $"idle:{id}:{state.LastActivity.Ticks}", AlertKind.Idle, current.Id, id,
-                        $"已静默 · {current.Name}", $"{Label(worktree)} 已 {minutes} 分钟没有变化", now));
+                        current.Name,
+                        UiText.Of(TextCodes.AlertIdle, ("worktree", Label(worktree)), ("minutes", minutes)),
+                        now));
                 }
             }
         }

@@ -27,7 +27,9 @@ public class AlertEngineTests
 
         Assert.Equal(AlertKind.NewCommit, alert.Kind);
         Assert.Equal("commit:main:bbbbbbbbbb", alert.Key);
-        Assert.Contains("bbbbbbb", alert.Body);
+        Assert.Equal("repo", alert.RepositoryName);
+        Assert.Equal("alert.commit", alert.Body.Code);
+        Assert.StartsWith("bbbbbbb", alert.Body.Args!["commit"]);
     }
 
     [Fact]
@@ -39,7 +41,9 @@ public class AlertEngineTests
         var overlap = Assert.Single(Step(both, 1), a => a.Kind == AlertKind.NewOverlap);
 
         Assert.Equal("overlap:repo:x:a,b", overlap.Key);
-        Assert.Contains("x", overlap.Body);
+        Assert.Equal("alert.overlap", overlap.Body.Code);
+        Assert.Equal("x", overlap.Body.Args!["path"]);
+        Assert.Equal(2, overlap.Body.Items!.Count);
         Assert.DoesNotContain(Step(both, 2), a => a.Kind == AlertKind.NewOverlap);
     }
 
@@ -52,8 +56,9 @@ public class AlertEngineTests
         var alert = Assert.Single(
             Step(Repo(Worktree("a", files: files), Worktree("b", files: files)), 1), a => a.Kind == AlertKind.NewOverlap);
 
-        Assert.Contains("6 个文件", alert.Body);
-        Assert.Contains("f0", alert.Body);
+        Assert.Equal("alert.overlaps", alert.Body.Code);
+        Assert.Equal("6", alert.Body.Args!["count"]);
+        Assert.Equal("f0", alert.Body.Args["path"]);
     }
 
     [Fact]
@@ -71,6 +76,7 @@ public class AlertEngineTests
         var idle = Assert.Single(Step(quiet, 6));
         Assert.Equal(AlertKind.Idle, idle.Kind);
         Assert.Equal("main", idle.WorktreeId);
+        Assert.Equal("5", idle.Body.Args!["minutes"]);
         Assert.Equal($"idle:main:{T0.AddMinutes(1).Ticks}", idle.Key);
         Assert.Empty(Step(quiet, 7));
 

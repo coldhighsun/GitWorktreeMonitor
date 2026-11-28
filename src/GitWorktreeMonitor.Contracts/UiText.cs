@@ -72,4 +72,25 @@ public static class TextCodes
 
     /// <summary>The diff scope is unknown.</summary>
     public const string DiffInvalidScope = "diff.invalidScope";
+
+    /// <summary>Many files changed at once.</summary>
+    public const string ActivityBulk = "activity.bulk";
+
+    /// <summary>A branch switch involving a detached HEAD.</summary>
+    public const string ActivityBranchSwitched = "activity.branchSwitched";
+
+    /// <summary>A worktree with a detached HEAD.</summary>
+    public const string ActivityDetached = "activity.detached";
+
+    /// <summary>A new commit.</summary>
+    public const string AlertCommit = "alert.commit";
+
+    /// <summary>A file is changed by several worktrees.</summary>
+    public const string AlertOverlap = "alert.overlap";
+
+    /// <summary>Many files started overlapping at once.</summary>
+    public const string AlertOverlaps = "alert.overlaps";
+
+    /// <summary>A worktree went quiet.</summary>
+    public const string AlertIdle = "alert.idle";
 }

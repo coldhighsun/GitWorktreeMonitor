@@ -177,7 +177,7 @@ public sealed class MonitorServiceTests : IAsyncLifetime
         await _repo.CommitAllAsync("second");
 
         var alert = await WaitForAsync<AlertRaised>(events, a => a.Alert.Kind == AlertKind.NewCommit);
-        Assert.Contains("second", alert.Alert.Body);
+        Assert.Contains("second", alert.Alert.Body.Args!["commit"]);
     }
 
     [Fact]

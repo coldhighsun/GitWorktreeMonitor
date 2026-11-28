@@ -36,10 +36,11 @@ public enum ActivityKind
 /// <param name="WorktreeName">Worktree display name.</param>
 /// <param name="Kind">Entry kind.</param>
 /// <param name="Path">Related file; null for bulk summaries and non-file entries.</param>
-/// <param name="Detail">Description text.</param>
+/// <param name="Detail">Language-neutral description; empty when <paramref name="Text"/> is set.</param>
+/// <param name="Text">Description the client translates.</param>
 public sealed record ActivityEntry(
     string Id, DateTimeOffset Time, string RepositoryId, string WorktreeId, string WorktreeName,
-    ActivityKind Kind, string? Path, string Detail);
+    ActivityKind Kind, string? Path, string Detail, UiText? Text = null);
 
 /// <summary>Kind of alert.</summary>
 public enum AlertKind
@@ -59,8 +60,8 @@ public enum AlertKind
 /// <param name="Kind">Alert kind.</param>
 /// <param name="RepositoryId">Repository identifier.</param>
 /// <param name="WorktreeId">Worktree identifier.</param>
-/// <param name="Title">Title.</param>
-/// <param name="Body">Body text.</param>
+/// <param name="RepositoryName">Repository name, for the title.</param>
+/// <param name="Body">Body the client translates.</param>
 /// <param name="Time">When it was raised.</param>
 public sealed record Alert(
-    string Key, AlertKind Kind, string RepositoryId, string? WorktreeId, string Title, string Body, DateTimeOffset Time);
+    string Key, AlertKind Kind, string RepositoryId, string? WorktreeId, string RepositoryName, UiText Body, DateTimeOffset Time);
