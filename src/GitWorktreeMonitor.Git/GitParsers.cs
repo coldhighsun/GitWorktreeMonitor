@@ -96,7 +96,13 @@ public static class GitParsers
             }
         }
 
-        return new StatusResult(branch, head, entries);
+        // A path can be reported twice, e.g. deleted in the index but recreated in the work tree (tracked + untracked); keep the tracked entry
+        var unique = entries
+            .GroupBy(e => e.Path, StringComparer.Ordinal)
+            .Select(g => g.FirstOrDefault(e => e.Kind != ChangeKind.Untracked) ?? g.First())
+            .ToList();
+
+        return new StatusResult(branch, head, unique);
     }
 
     /// <summary>Parses <c>diff --numstat -z</c>, keyed by the new path.</summary>
