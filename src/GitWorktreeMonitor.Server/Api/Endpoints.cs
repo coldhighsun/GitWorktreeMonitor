@@ -29,6 +29,9 @@ public static class Endpoints
 
         api.MapGet("/version", () => new { version = AppVersion.Current });
 
+        api.MapGet("/update", (UpdateChecker checker) =>
+            new { available = checker.Available is not null, latest = checker.Available?.Latest, url = checker.Available?.Url });
+
         api.MapGet("/repos", (IMonitorService monitor) => monitor.GetRepositories());
 
         api.MapPost("/repos", async (AddRepositoryRequest request, IMonitorService monitor, CancellationToken ct) =>

@@ -25,6 +25,7 @@ public sealed class ApiTests : IAsyncLifetime
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseSetting("no-browser", "true");
+            builder.UseSetting("no-update-check", "true");
             builder.ConfigureTestServices(services => services.AddSingleton(new MonitorOptions { DataDirectory = _data }));
         });
         _client = _factory.CreateClient();
@@ -45,6 +46,14 @@ public sealed class ApiTests : IAsyncLifetime
         var json = await _client.GetFromJsonAsync<JsonElement>("/api/version", Ct);
 
         Assert.Equal(AppVersion.Current, json.GetProperty("version").GetString());
+    }
+
+    [Fact]
+    public async Task Update_BeforeAnyCheck_IsNotAvailable()
+    {
+        var json = await _client.GetFromJsonAsync<JsonElement>("/api/update", Ct);
+
+        Assert.False(json.GetProperty("available").GetBoolean());
     }
 
     private async Task<JsonElement> JsonAsync(HttpResponseMessage response) =>

@@ -273,6 +273,23 @@ function setUpControls() {
     $('#app-version').textContent = `v${(await api.getVersion()).version}`;
   });
 
+  // The server checks GitHub in the background; ask again a little later in case it was not done yet
+  const showUpdate = async () => {
+    const update = await api.getUpdate();
+    const link = $('#app-update');
+    link.hidden = !update.available;
+    if (update.available) {
+      link.textContent = t('ui.updateAvailable', { version: update.latest });
+      link.href = update.url;
+    }
+    return update.available;
+  };
+  attempt('#settings-error', async () => {
+    if (!(await showUpdate())) {
+      setTimeout(() => showUpdate().catch(() => {}), 8000);
+    }
+  });
+
   const prefs = notify.loadPrefs();
   for (const box of document.querySelectorAll('[data-pref]')) {
     box.checked = prefs[box.dataset.pref];
