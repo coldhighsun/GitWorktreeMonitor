@@ -28,6 +28,8 @@ dotnet run --project src/GitWorktreeMonitor.Server
 | `--port <端口>` | 监听端口，默认 5199 |
 | `--no-browser` | 启动时不打开浏览器 |
 | `--data-dir <目录>` | 配置与时间线目录，默认 `%LOCALAPPDATA%\GitWorktreeMonitor` |
+| `-h`, `--help` | 显示帮助并退出 |
+| `--version` | 显示版本号并退出 |
 
 通过 `dotnet run` 传参时写在 `--` 之后，例如 `dotnet run --project src/GitWorktreeMonitor.Server -- --port 6000`。
 

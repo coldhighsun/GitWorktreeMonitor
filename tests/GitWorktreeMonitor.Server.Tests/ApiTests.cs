@@ -39,6 +39,14 @@ public sealed class ApiTests : IAsyncLifetime
             Directory.Delete(_data, true);
     }
 
+    [Fact]
+    public async Task Version_ReturnsCurrentVersion()
+    {
+        var json = await _client.GetFromJsonAsync<JsonElement>("/api/version", Ct);
+
+        Assert.Equal(AppVersion.Current, json.GetProperty("version").GetString());
+    }
+
     private async Task<JsonElement> JsonAsync(HttpResponseMessage response) =>
         await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
 

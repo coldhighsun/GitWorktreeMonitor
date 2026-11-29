@@ -16,4 +16,15 @@ public class ConsoleTextTests
         Assert.Contains(expected, text);
         Assert.Contains("http://x", text);
     }
+
+    [Theory]
+    [InlineData("zh-CN", "监听")]
+    [InlineData("en-US", "listen")]
+    public void PortDescription_FollowsCulture(string culture, string expected)
+    {
+        var text = new ConsoleText(CultureInfo.GetCultureInfo(culture)).PortDescription(5199);
+
+        Assert.Contains(expected, text);
+        Assert.Contains("5199", text);
+    }
 }

@@ -29,4 +29,19 @@ public sealed class ConsoleText(CultureInfo culture)
     public string BrowserFailed => _chinese
         ? "无法自动打开浏览器，请手动访问上面的地址。"
         : "Could not open the browser; visit the address above.";
+
+    /// <summary>Description of the root command in --help.</summary>
+    public string AppDescription => _chinese
+        ? "Git Worktree Monitor：在本地网页上同时查看多个 git worktree 的状态（对仓库只读）。"
+        : "Git Worktree Monitor: a local web dashboard for the state of several git worktrees (read-only towards your repositories).";
+
+    /// <summary>Description of --port in --help.</summary>
+    public string PortDescription(int defaultPort) =>
+        _chinese ? $"监听的本地端口（默认 {defaultPort}）。" : $"Local port to listen on (default {defaultPort}).";
+
+    /// <summary>Description of --data-dir in --help.</summary>
+    public string DataDirDescription => _chinese ? "保存数据的目录。" : "Directory where data is stored.";
+
+    /// <summary>Description of --no-browser in --help.</summary>
+    public string NoBrowserDescription => _chinese ? "启动后不自动打开浏览器。" : "Do not open the browser on start.";
 }

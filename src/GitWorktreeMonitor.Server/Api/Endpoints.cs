@@ -27,6 +27,8 @@ public static class Endpoints
             }
         });
 
+        api.MapGet("/version", () => new { version = AppVersion.Current });
+
         api.MapGet("/repos", (IMonitorService monitor) => monitor.GetRepositories());
 
         api.MapPost("/repos", async (AddRepositoryRequest request, IMonitorService monitor, CancellationToken ct) =>

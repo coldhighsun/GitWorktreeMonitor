@@ -28,6 +28,8 @@ dotnet run --project src/GitWorktreeMonitor.Server
 | `--port <port>` | Port to listen on, 5199 by default |
 | `--no-browser` | Do not open the browser on startup |
 | `--data-dir <directory>` | Directory for configuration and timelines, `%LOCALAPPDATA%\GitWorktreeMonitor` by default |
+| `-h`, `--help` | Show the usage and exit |
+| `--version` | Show the version and exit |
 
 With `dotnet run`, put options after `--`, for example `dotnet run --project src/GitWorktreeMonitor.Server -- --port 6000`.
 
