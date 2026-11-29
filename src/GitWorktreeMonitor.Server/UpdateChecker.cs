@@ -12,7 +12,7 @@ public sealed record UpdateInfo(string Latest, string Url);
 public sealed class UpdateChecker(HttpClient http, ILogger<UpdateChecker> logger)
 {
     /// <summary>The endpoint that describes the latest non-prerelease release.</summary>
-    public const string LatestReleaseUrl = "https://api.github.com/repos/coldhighsun/GitWorktreeMonitor/releases/latest";
+    public const string LatestReleaseUrl = "https://api.github.com/repos/" + AppVersion.RepositoryPath + "/releases/latest";
 
     /// <summary>The newer release, or null when there is none or the check has not finished or failed.</summary>
     public UpdateInfo? Available { get; private set; }

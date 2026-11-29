@@ -273,6 +273,22 @@ function setUpControls() {
     $('#app-version').textContent = `v${(await api.getVersion()).version}`;
   });
 
+  $('#about-open').addEventListener('click', () => {
+    attempt('#about-error', async () => {
+      const about = await api.getAbout();
+      $('#about-version').textContent = `v${about.version}`;
+      $('#about-author').textContent = about.author;
+      $('#about-license').textContent = about.license;
+      $('#about-copyright').textContent = about.copyright;
+      $('#about-repo').textContent = $('#about-repo').href = about.repositoryUrl;
+      $('#about-issues').href = `${about.repositoryUrl}/issues`;
+      $('#about').showModal();
+    });
+  });
+  $('#about').addEventListener('click', event => {
+    if (event.target === event.currentTarget) event.currentTarget.close();
+  });
+
   // The server checks GitHub in the background; ask again a little later in case it was not done yet
   const showUpdate = async () => {
     const update = await api.getUpdate();

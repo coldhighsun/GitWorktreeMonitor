@@ -28,6 +28,14 @@ public static class Endpoints
         });
 
         api.MapGet("/version", () => new { version = AppVersion.Current });
+        api.MapGet("/about", () => new
+        {
+            version = AppVersion.Current,
+            author = AppVersion.Author,
+            repositoryUrl = AppVersion.RepositoryUrl,
+            license = AppVersion.License,
+            copyright = AppVersion.Copyright,
+        });
 
         api.MapGet("/update", (UpdateChecker checker) =>
             new { available = checker.Available is not null, latest = checker.Available?.Latest, url = checker.Available?.Url });

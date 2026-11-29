@@ -133,6 +133,14 @@ const MESSAGES = {
     'settings.idleRange': p => `静默提醒时间需在 ${p.min} 到 ${p.max} 分钟之间。`,
     'diff.readFailed': p => `读取 diff 失败：${p.cause}`,
     'diff.invalidScope': '无效的 diff 范围。',
+    'ui.about': '关于',
+    'ui.about.version': '版本',
+    'ui.about.author': '作者',
+    'ui.about.license': '许可证',
+    'ui.about.repository': '仓库',
+    'ui.about.feedback': '反馈',
+    'ui.about.issues': '提交 Issue',
+    'ui.close': '关闭',
     // </zh>
   },
   zhHant: {
@@ -261,6 +269,14 @@ const MESSAGES = {
     'settings.idleRange': p => `靜默提醒時間需在 ${p.min} 到 ${p.max} 分鐘之間。`,
     'diff.readFailed': p => `讀取 diff 失敗：${p.cause}`,
     'diff.invalidScope': '無效的 diff 範圍。',
+    'ui.about': '關於',
+    'ui.about.version': '版本',
+    'ui.about.author': '作者',
+    'ui.about.license': '授權條款',
+    'ui.about.repository': '儲存庫',
+    'ui.about.feedback': '回饋',
+    'ui.about.issues': '提交 Issue',
+    'ui.close': '關閉',
     // </zhHant>
   },
   en: {
@@ -389,6 +405,14 @@ const MESSAGES = {
     'settings.idleRange': p => `The quiet time must be between ${p.min} and ${p.max} minutes.`,
     'diff.readFailed': p => `Failed to read the diff: ${p.cause}`,
     'diff.invalidScope': 'Invalid diff scope.',
+    'ui.about': 'About',
+    'ui.about.version': 'Version',
+    'ui.about.author': 'Author',
+    'ui.about.license': 'License',
+    'ui.about.repository': 'Repository',
+    'ui.about.feedback': 'Feedback',
+    'ui.about.issues': 'Report an issue',
+    'ui.close': 'Close',
     // </en>
   },
 };

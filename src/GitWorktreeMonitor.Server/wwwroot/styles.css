@@ -49,6 +49,13 @@ h2 { font-size: 13px; margin: 0 0 8px; }
 ul, ol { list-style: none; margin: 0; padding: 0; }
 
 .muted { color: var(--muted); }
+button.link { border: 0; background: none; padding: 0; color: var(--accent); cursor: pointer; font: inherit; }
+dialog { background: var(--panel); color: inherit; border: 1px solid var(--border); border-radius: 8px; padding: 16px 20px; min-width: 300px; }
+dialog::backdrop { background: rgb(0 0 0 / 40%); }
+dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 12px 0; }
+dialog dt { color: var(--muted); }
+dialog dd { margin: 0; overflow-wrap: anywhere; }
+dialog form { text-align: right; }
 .warn { color: var(--warn); }
 .error { color: var(--minus); margin: 4px 0; overflow-wrap: anywhere; }
 .plus { color: var(--plus); }
