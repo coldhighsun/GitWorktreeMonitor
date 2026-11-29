@@ -1,8 +1,30 @@
+<div align="center">
+
 # Git Worktree Monitor
+
+[![CI](https://github.com/coldhighsun/GitWorktreeMonitor/actions/workflows/ci.yml/badge.svg)](https://github.com/coldhighsun/GitWorktreeMonitor/actions/workflows/ci.yml)
+[![Latest Release](https://img.shields.io/github/v/release/coldhighsun/GitWorktreeMonitor?sort=semver)](https://github.com/coldhighsun/GitWorktreeMonitor/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/coldhighsun/GitWorktreeMonitor/total)](https://github.com/coldhighsun/GitWorktreeMonitor/releases)
+[![Open Issues](https://img.shields.io/github/issues/coldhighsun/GitWorktreeMonitor)](https://github.com/coldhighsun/GitWorktreeMonitor/issues)
+[![Open PRs](https://img.shields.io/github/issues-pr/coldhighsun/GitWorktreeMonitor)](https://github.com/coldhighsun/GitWorktreeMonitor/pulls)
+[![Last Commit](https://img.shields.io/github/last-commit/coldhighsun/GitWorktreeMonitor)](https://github.com/coldhighsun/GitWorktreeMonitor/commits/main)
+[![GitHub Stars](https://img.shields.io/github/stars/coldhighsun/GitWorktreeMonitor?style=flat)](https://github.com/coldhighsun/GitWorktreeMonitor/stargazers)
+[![License: MIT](https://img.shields.io/github/license/coldhighsun/GitWorktreeMonitor)](LICENSE)
+[![.NET 11](https://img.shields.io/badge/.NET-11-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/download)
+[![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey)](#)
 
 English | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md)
 
+</div>
+
+---
+
 When AI agents work in several git worktrees at once, watch what is happening in each of them on a local web page.
+
+<p align="center">
+  <a href="docs/images/en/main.png"><img src="docs/images/en/main.png" alt="Cards view with a live diff" width="49%" /></a>
+  <a href="docs/images/en/graph.png"><img src="docs/images/en/graph.png" alt="Position ruler" width="49%" /></a>
+</p>
 
 - Multiple repositories; every worktree is discovered automatically, and additions and removals show up live
 - Branch, changed files, added and removed lines, commits ahead and behind, time of last activity

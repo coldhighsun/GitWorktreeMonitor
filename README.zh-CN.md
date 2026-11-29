@@ -1,8 +1,30 @@
+<div align="center">
+
 # Git Worktree Monitor
+
+[![CI](https://github.com/coldhighsun/GitWorktreeMonitor/actions/workflows/ci.yml/badge.svg)](https://github.com/coldhighsun/GitWorktreeMonitor/actions/workflows/ci.yml)
+[![Latest Release](https://img.shields.io/github/v/release/coldhighsun/GitWorktreeMonitor?sort=semver)](https://github.com/coldhighsun/GitWorktreeMonitor/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/coldhighsun/GitWorktreeMonitor/total)](https://github.com/coldhighsun/GitWorktreeMonitor/releases)
+[![Open Issues](https://img.shields.io/github/issues/coldhighsun/GitWorktreeMonitor)](https://github.com/coldhighsun/GitWorktreeMonitor/issues)
+[![Open PRs](https://img.shields.io/github/issues-pr/coldhighsun/GitWorktreeMonitor)](https://github.com/coldhighsun/GitWorktreeMonitor/pulls)
+[![Last Commit](https://img.shields.io/github/last-commit/coldhighsun/GitWorktreeMonitor)](https://github.com/coldhighsun/GitWorktreeMonitor/commits/main)
+[![GitHub Stars](https://img.shields.io/github/stars/coldhighsun/GitWorktreeMonitor?style=flat)](https://github.com/coldhighsun/GitWorktreeMonitor/stargazers)
+[![License: MIT](https://img.shields.io/github/license/coldhighsun/GitWorktreeMonitor)](LICENSE)
+[![.NET 11](https://img.shields.io/badge/.NET-11-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/download)
+[![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey)](#)
 
 [English](README.md) | 简体中文 | [繁體中文](README.zh-TW.md)
 
+</div>
+
+---
+
 用 AI 同时在多个 git worktree 里开发时，用一个本地网页实时查看每个 worktree 在发生什么。
+
+<p align="center">
+  <a href="docs/images/zh-CN/main.png"><img src="docs/images/zh-CN/main.png" alt="卡片视图与实时 diff" width="49%" /></a>
+  <a href="docs/images/zh-CN/graph.png"><img src="docs/images/zh-CN/graph.png" alt="位置标尺" width="49%" /></a>
+</p>
 
 - 多仓库；自动发现每个仓库的全部 worktree，新增和删除实时反映
 - 分支、改动文件、增删行数、领先/落后提交数、最后活动时间
