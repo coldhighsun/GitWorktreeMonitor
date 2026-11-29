@@ -56,7 +56,7 @@ git-worktree-monitor
 dotnet publish src/GitWorktreeMonitor.Server -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish
 ```
 
-产物是 `publish/GitWorktreeMonitor.Server.exe`，网页资源已嵌入。目标机器仍需安装 git。
+产物是 `publish/git-worktree-monitor.exe`，网页资源已嵌入。目标机器仍需安装 git。
 
 ## 对仓库只读
 

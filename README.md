@@ -56,7 +56,7 @@ Portable builds that bundle the .NET runtime (win/linux/osx, x64 and arm64) are 
 dotnet publish src/GitWorktreeMonitor.Server -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish
 ```
 
-The result is `publish/GitWorktreeMonitor.Server.exe` with the web assets embedded. The target machine still needs git.
+The result is `publish/git-worktree-monitor.exe` with the web assets embedded. The target machine still needs git.
 
 ## Read-only towards repositories
 

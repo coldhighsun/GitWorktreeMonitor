@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>
-    <AssemblyName>GitWorktreeMonitor.Server</AssemblyName>
+    <AssemblyName>git-worktree-monitor</AssemblyName>
     <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
     <!-- Web assets are embedded in the assembly, so the publish output carries no wwwroot -->
     <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
