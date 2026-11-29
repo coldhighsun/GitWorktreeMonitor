@@ -3,8 +3,9 @@ import { el, relativeTime, worktreeLabel } from './dom.js';
 import { renderDiff } from './diff.js';
 import { formatText, setLanguage, t, translatePage } from './i18n.js';
 import * as notify from './notify.js';
-import { setUpTimelineResizer } from './resize.js';
+import { setUpFilesResizer, setUpTimelineResizer } from './resize.js';
 import { renderRuler } from './ruler.js';
+import { setUpSidebarToggle } from './sidebar.js';
 import { renderCards, renderFiles, renderSidebar, renderTimeline } from './views.js';
 
 const $ = selector => document.querySelector(selector);
@@ -276,7 +277,9 @@ function setUpControls() {
     button.addEventListener('click', () => switchLanguage(button.dataset.lang));
   }
 
+  setUpSidebarToggle($('#sidebar-toggle'), $('.layout'));
   setUpTimelineResizer($('#timeline-resizer'), $('.layout'));
+  setUpFilesResizer($('#files-resizer'), $('.detail'));
 }
 
 translatePage();

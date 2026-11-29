@@ -14,6 +14,7 @@
     <aside class="sidebar">
       <div class="brand">
         <h1>Worktree Monitor</h1>
+        <button type="button" id="sidebar-toggle" class="sidebar-toggle" aria-expanded="true" data-i18n-title="ui.hideSidebar">«</button>
         <div class="segmented languages">
           <button type="button" data-lang="zh" lang="zh-CN">中文</button>
           <button type="button" data-lang="en" lang="en">EN</button>
@@ -63,6 +64,7 @@
         <section id="overview" class="overview"></section>
         <section class="detail">
           <div id="files" class="files"></div>
+          <div id="files-resizer" class="resizer" role="separator" aria-orientation="vertical" tabindex="0" data-i18n-title="ui.resizeFiles"></div>
           <div id="diff" class="diff"></div>
         </section>
       </div>

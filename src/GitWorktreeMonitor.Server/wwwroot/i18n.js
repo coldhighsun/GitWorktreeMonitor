@@ -35,6 +35,9 @@ const MESSAGES = {
     'ui.tab.topology': '关系图',
     'ui.timeline': '时间线',
     'ui.resizeTimeline': '拖动调整时间线宽度，双击恢复默认',
+    'ui.resizeFiles': '拖动调整文件列表宽度，双击恢复默认',
+    'ui.hideSidebar': '收起侧栏',
+    'ui.showSidebar': '展开侧栏',
     'ui.noTimeline': '暂无记录。工具运行期间的变化会显示在这里。',
     'ui.requestFailed': p => `请求失败（${p.status}）`,
 
@@ -157,6 +160,9 @@ const MESSAGES = {
     'ui.tab.topology': 'Graph',
     'ui.timeline': 'Timeline',
     'ui.resizeTimeline': 'Drag to resize the timeline, double-click to reset',
+    'ui.resizeFiles': 'Drag to resize the file list, double-click to reset',
+    'ui.hideSidebar': 'Collapse the sidebar',
+    'ui.showSidebar': 'Expand the sidebar',
     'ui.noTimeline': 'Nothing yet. Changes made while the tool is running show up here.',
     'ui.requestFailed': p => `Request failed (${p.status})`,
 

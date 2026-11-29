@@ -10,6 +10,8 @@ When AI agents work in several git worktrees at once, watch what is happening in
 - Activity timeline, warnings for changes overlapping across worktrees, browser notifications
 - Position ruler: the base branch is the axis and each worktree a row showing where it forked and whether it is in sync, can fast-forward, needs a rebase or is behind; open a row to see its commits
 - Resizable timeline column: drag its left edge, double-click to reset
+- Resizable file list: drag the divider between it and the diff, double-click to reset
+- The left sidebar collapses to a narrow strip and expands again
 
 ## Run
 
