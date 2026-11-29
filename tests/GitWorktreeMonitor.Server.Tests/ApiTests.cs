@@ -49,6 +49,17 @@ public sealed class ApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task About_ReturnsProjectInformation()
+    {
+        var json = await _client.GetFromJsonAsync<JsonElement>("/api/about", Ct);
+
+        Assert.Equal(AppVersion.Current, json.GetProperty("version").GetString());
+        Assert.Equal(AppVersion.Author, json.GetProperty("author").GetString());
+        Assert.Equal(AppVersion.RepositoryUrl, json.GetProperty("repositoryUrl").GetString());
+        Assert.Equal(AppVersion.License, json.GetProperty("license").GetString());
+    }
+
+    [Fact]
     public async Task Update_BeforeAnyCheck_IsNotAvailable()
     {
         var json = await _client.GetFromJsonAsync<JsonElement>("/api/update", Ct);
