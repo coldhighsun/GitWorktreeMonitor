@@ -30,6 +30,16 @@ public sealed class ConsoleText(CultureInfo culture)
         ? "无法自动打开浏览器，请手动访问上面的地址。"
         : "Could not open the browser; visit the address above.";
 
+    /// <summary>A newer release exists on GitHub.</summary>
+    public string UpdateAvailable(string current, string latest, string url) => _chinese
+        ? $"发现新版本 {latest}（当前 {current}）：{url}\n更新命令：dotnet tool update -g GitWorktreeMonitor"
+        : $"A new version {latest} is available (current {current}): {url}\nUpdate with: dotnet tool update -g GitWorktreeMonitor";
+
+    /// <summary>Description of --no-update-check in --help.</summary>
+    public string NoUpdateCheckDescription => _chinese
+        ? "启动时不从 GitHub 检查更新（也可设置环境变量 GWM_NO_UPDATE_CHECK=1）。"
+        : "Do not check GitHub for a newer version on start (or set GWM_NO_UPDATE_CHECK=1).";
+
     /// <summary>Description of the root command in --help.</summary>
     public string AppDescription => _chinese
         ? "Git Worktree Monitor：在本地网页上同时查看多个 git worktree 的状态（对仓库只读）。"

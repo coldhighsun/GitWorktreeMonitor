@@ -12,6 +12,7 @@ const MESSAGES = {
     'list.separator': '、',
 
     'ui.disconnected': '连接已断开，正在重连…',
+    'ui.updateAvailable': p => `发现新版本 v${p.version}（查看）`,
     'ui.addRepository': '添加仓库',
     'ui.addPlaceholder': '仓库或任一 worktree 的路径',
     'ui.add': '添加',
@@ -137,6 +138,7 @@ const MESSAGES = {
     'list.separator': ', ',
 
     'ui.disconnected': 'Disconnected, reconnecting…',
+    'ui.updateAvailable': p => `New version v${p.version} available (view)`,
     'ui.addRepository': 'Add repository',
     'ui.addPlaceholder': 'Repository or worktree path',
     'ui.add': 'Add',
