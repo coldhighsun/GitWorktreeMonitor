@@ -40,7 +40,7 @@ dotnet run --project src/GitWorktreeMonitor.Server
 ## 作为 dotnet tool 安装
 
 ```powershell
-dotnet tool install -g git-worktree-monitor
+dotnet tool install -g GitWorktreeMonitor
 git-worktree-monitor
 ```
 

@@ -40,7 +40,7 @@ Timeline entries recorded by earlier versions stay in Chinese.
 ## Install as a dotnet tool
 
 ```powershell
-dotnet tool install -g git-worktree-monitor
+dotnet tool install -g GitWorktreeMonitor
 git-worktree-monitor
 ```
 
