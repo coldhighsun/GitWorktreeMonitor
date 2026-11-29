@@ -9,6 +9,27 @@
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
   </PropertyGroup>
+  <PropertyGroup>
+    <!-- dotnet tool: dotnet tool install -g git-worktree-monitor -->
+    <IsPackable>true</IsPackable>
+    <PackAsTool>true</PackAsTool>
+    <PackageId>git-worktree-monitor</PackageId>
+    <ToolCommandName>git-worktree-monitor</ToolCommandName>
+    <Title>Git Worktree Monitor</Title>
+    <Description>A local web dashboard that shows what AI agents are doing across several git worktrees at once: branch, changed files, live diffs, activity timeline, overlap warnings and a position ruler against the base branch. Read-only towards your repositories.</Description>
+    <Copyright>Copyright (c) 2026 coldhighsun</Copyright>
+    <Authors>coldhighsun</Authors>
+    <Company>coldhighsun</Company>
+    <PackageTags>git;worktree;git-worktree;monitor;dashboard;diff;ai-agents;claude-code;dotnet-tool</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/coldhighsun/GitWorktreeMonitor</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://github.com/coldhighsun/GitWorktreeMonitor</PackageProjectUrl>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../GitWorktreeMonitor.Core/GitWorktreeMonitor.Core.csproj" />
     <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" />

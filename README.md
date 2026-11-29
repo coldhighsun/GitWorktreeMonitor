@@ -37,6 +37,17 @@ The page is available in English and Chinese. It follows the browser language at
 Console messages follow the system language. Errors reported by git or the operating system are shown as they are.
 Timeline entries recorded by earlier versions stay in Chinese.
 
+## Install as a dotnet tool
+
+```powershell
+dotnet tool install -g git-worktree-monitor
+git-worktree-monitor
+```
+
+Versions come from git tags via MinVer. Pushing a tag such as `v1.2.3` runs the CI workflow, which publishes the package to nuget.org (Trusted Publishing) and creates a GitHub release.
+
+Portable builds that bundle the .NET runtime (win/linux/osx, x64 and arm64) are attached to each [GitHub release](https://github.com/coldhighsun/GitWorktreeMonitor/releases); unpack and run, git is still required.
+
 ## Publish as a single exe
 
 ```powershell

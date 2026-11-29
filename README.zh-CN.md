@@ -37,6 +37,17 @@ dotnet run --project src/GitWorktreeMonitor.Server
 控制台提示跟随系统语言。git 或操作系统自身的报错原样显示。
 旧版本记录的时间线条目保持中文。
 
+## 作为 dotnet tool 安装
+
+```powershell
+dotnet tool install -g git-worktree-monitor
+git-worktree-monitor
+```
+
+版本号由 MinVer 根据 git tag 生成。推送形如 `v1.2.3` 的 tag 会触发 CI：通过 Trusted Publishing 发布到 nuget.org，并创建 GitHub Release。
+
+每个 [GitHub Release](https://github.com/coldhighsun/GitWorktreeMonitor/releases) 都附带内置 .NET 运行时的便携包（win/linux/osx，x64 与 arm64），解压即用，仍需安装 git。
+
 ## 发布为单个 exe
 
 ```powershell
