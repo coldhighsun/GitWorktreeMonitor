@@ -39,6 +39,8 @@ const MESSAGES = {
     'ui.resizeFiles': '拖动调整文件列表宽度，双击恢复默认',
     'ui.hideSidebar': '收起侧栏',
     'ui.showSidebar': '展开侧栏',
+    'ui.hideTimeline': '收起时间线',
+    'ui.showTimeline': '展开时间线',
     'ui.noTimeline': '暂无记录。工具运行期间的变化会显示在这里。',
     'ui.requestFailed': p => `请求失败（${p.status}）`,
 
@@ -165,6 +167,8 @@ const MESSAGES = {
     'ui.resizeFiles': '拖曳調整檔案清單寬度，按兩下恢復預設',
     'ui.hideSidebar': '收合側邊欄',
     'ui.showSidebar': '展開側邊欄',
+    'ui.hideTimeline': '收合時間軸',
+    'ui.showTimeline': '展開時間軸',
     'ui.noTimeline': '尚無記錄。工具執行期間的變化會顯示在這裡。',
     'ui.requestFailed': p => `請求失敗（${p.status}）`,
 
@@ -291,6 +295,8 @@ const MESSAGES = {
     'ui.resizeFiles': 'Drag to resize the file list, double-click to reset',
     'ui.hideSidebar': 'Collapse the sidebar',
     'ui.showSidebar': 'Expand the sidebar',
+    'ui.hideTimeline': 'Collapse the timeline',
+    'ui.showTimeline': 'Expand the timeline',
     'ui.noTimeline': 'Nothing yet. Changes made while the tool is running show up here.',
     'ui.requestFailed': p => `Request failed (${p.status})`,
 

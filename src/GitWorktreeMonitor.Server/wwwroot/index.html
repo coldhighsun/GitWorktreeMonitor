@@ -76,7 +76,10 @@
 
     <div id="timeline-resizer" class="resizer" role="separator" aria-orientation="vertical" tabindex="0" data-i18n-title="ui.resizeTimeline"></div>
     <aside class="timeline">
-      <h2 data-i18n="ui.timeline"></h2>
+      <div class="timeline-head">
+        <h2 data-i18n="ui.timeline"></h2>
+        <button type="button" id="timeline-toggle" class="sidebar-toggle" aria-expanded="true" data-i18n-title="ui.hideTimeline">»</button>
+      </div>
       <ol id="timeline"></ol>
     </aside>
   </div>
