@@ -1,6 +1,6 @@
 # Git Worktree Monitor
 
-[English](README.md) | 简体中文
+[English](README.md) | 简体中文 | [繁體中文](README.zh-TW.md)
 
 用 AI 同时在多个 git worktree 里开发时，用一个本地网页实时查看每个 worktree 在发生什么。
 
@@ -35,7 +35,7 @@ dotnet run --project src/GitWorktreeMonitor.Server
 
 ## 界面语言
 
-网页支持中文和英文。首次打开时跟随浏览器语言，可用侧栏顶部的 `中文 | EN` 切换，选择会被记住。
+网页支持简体中文、繁体中文和英文。首次打开时跟随浏览器语言，可用侧栏顶部的 `简 | 繁 | EN` 切换，选择会被记住。
 控制台提示跟随系统语言。git 或操作系统自身的报错原样显示。
 旧版本记录的时间线条目保持中文。
 

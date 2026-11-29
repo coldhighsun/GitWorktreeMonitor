@@ -6,7 +6,9 @@ public class ConsoleTextTests
 {
     [Theory]
     [InlineData("zh-CN", "已启动")]
-    [InlineData("zh-TW", "已启动")]
+    [InlineData("zh-TW", "已啟動")]
+    [InlineData("zh-HK", "已啟動")]
+    [InlineData("zh-Hant", "已啟動")]
     [InlineData("en-US", "started")]
     [InlineData("de-DE", "started")]
     public void Started_FollowsCulture(string culture, string expected)
