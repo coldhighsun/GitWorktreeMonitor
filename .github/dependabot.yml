@@ -1,0 +1,22 @@
+version: 2
+updates:
+  # NuGet packages (versions are centralized in Directory.Packages.props).
+  # Minor/patch bumps are grouped into one PR and major bumps into another.
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      nuget-minor-patch:
+        update-types: [minor, patch]
+      nuget-major:
+        update-types: [major]
+
+  # GitHub Actions used in .github/workflows.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
