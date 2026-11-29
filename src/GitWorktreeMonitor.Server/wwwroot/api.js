@@ -25,6 +25,7 @@ export const setBaseBranch = (repo, baseBranch) => request(`/api/repos/${id(repo
 export const getTimeline = repo => request(`/api/repos/${id(repo)}/timeline?limit=300`);
 export const getDiff = (worktree, path, scope) =>
   request(`/api/worktrees/${id(worktree)}/diff?${new URLSearchParams({ path, scope })}`);
+export const getVersion = () => request('/api/version');
 export const getSettings = () => request('/api/settings');
 export const saveSettings = settings => request('/api/settings', 'PUT', settings);
 

@@ -269,6 +269,10 @@ function setUpControls() {
     $('#idle-minutes').value = (await api.getSettings()).idleMinutes;
   });
 
+  attempt('#settings-error', async () => {
+    $('#app-version').textContent = `v${(await api.getVersion()).version}`;
+  });
+
   const prefs = notify.loadPrefs();
   for (const box of document.querySelectorAll('[data-pref]')) {
     box.checked = prefs[box.dataset.pref];

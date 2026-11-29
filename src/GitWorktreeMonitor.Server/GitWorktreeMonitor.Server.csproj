@@ -33,6 +33,7 @@
   <ItemGroup>
     <ProjectReference Include="../GitWorktreeMonitor.Core/GitWorktreeMonitor.Core.csproj" />
     <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" />
+    <PackageReference Include="System.CommandLine" />
     <Content Remove="wwwroot/**/*" />
     <EmbeddedResource Include="wwwroot/**/*" />
   </ItemGroup>
