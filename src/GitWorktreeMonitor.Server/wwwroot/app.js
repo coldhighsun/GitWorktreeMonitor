@@ -23,6 +23,15 @@ const state = {
   diffTarget: null,
 };
 
+// The worktree last chosen in each repository, by repository id
+const chosenWorktrees = JSON.parse(localStorage.getItem('gwm.worktrees') ?? '{}');
+
+function chooseWorktree(id) {
+  state.worktreeId = id;
+  chosenWorktrees[state.repoId] = id;
+  localStorage.setItem('gwm.worktrees', JSON.stringify(chosenWorktrees));
+}
+
 // Failed actions by the selector of their message element, kept to redraw them after a language switch
 const errors = new Map();
 
@@ -56,7 +65,7 @@ const actions = {
   },
   selectWorktree(id) {
     if (state.worktreeId !== id) state.path = null;
-    state.worktreeId = id;
+    chooseWorktree(id);
     render();
   },
   selectScope(scope) {
@@ -69,7 +78,7 @@ const actions = {
   },
   openEntry(entry) {
     if (!currentRepo()?.worktrees.some(w => w.id === entry.worktreeId)) return;
-    state.worktreeId = entry.worktreeId;
+    chooseWorktree(entry.worktreeId);
     state.path = entry.path;
     if (entry.path) state.scope = 'uncommitted';
     // Committed files only show up in the "since base" view
@@ -91,7 +100,9 @@ function render() {
   }
   const repo = currentRepo();
   if (repo && !currentWorktree()) {
-    state.worktreeId = repo.worktrees[0]?.id ?? null;
+    // Back to the last choice, or the first worktree if there is none or it no longer exists
+    const chosen = repo.worktrees.find(w => w.id === chosenWorktrees[repo.id]);
+    state.worktreeId = (chosen ?? repo.worktrees[0])?.id ?? null;
     state.path = null;
   }
 
