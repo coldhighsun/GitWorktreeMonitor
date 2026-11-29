@@ -5,7 +5,7 @@ import { formatText, setLanguage, t, translatePage } from './i18n.js';
 import * as notify from './notify.js';
 import { setUpFilesResizer, setUpTimelineResizer } from './resize.js';
 import { renderRuler } from './ruler.js';
-import { setUpSidebarToggle } from './sidebar.js';
+import { setUpSidebarToggle, setUpTimelineToggle } from './sidebar.js';
 import { renderCards, renderFiles, renderSidebar, renderTimeline } from './views.js';
 
 const $ = selector => document.querySelector(selector);
@@ -310,6 +310,7 @@ function setUpControls() {
   }
 
   setUpSidebarToggle($('#sidebar-toggle'), $('.layout'));
+  setUpTimelineToggle($('#timeline-toggle'), $('.layout'));
   setUpTimelineResizer($('#timeline-resizer'), $('.layout'));
   setUpFilesResizer($('#files-resizer'), $('.detail'));
 }
