@@ -68,6 +68,19 @@ public class GitParsersTests
     }
 
     [Fact]
+    public void Status_PathReportedTwice_KeepsTrackedEntry()
+    {
+        var h = new string('a', 40);
+        var output = Z(
+            $"1 D. N... 100644 000000 000000 {h} {h} Directory.Build.props",
+            "? Directory.Build.props");
+
+        var status = GitParsers.ParseStatus(output);
+
+        Assert.Equal([new StatusEntry("Directory.Build.props", null, ChangeKind.Deleted)], status.Entries);
+    }
+
+    [Fact]
     public void Numstat_ParsesRenameAndBinary()
     {
         var output = Z("5\t2\ta.cs", "-\t-\tx.png", "3\t1\t", "old name", "new name");
