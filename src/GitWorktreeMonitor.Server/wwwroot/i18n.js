@@ -1,7 +1,7 @@
-// Every text of the page, in both languages. The server sends message codes ({ code, args, items, cause })
+// Every text of the page, in all languages. The server sends message codes ({ code, args, items, cause })
 // and the dictionaries below turn them into sentences.
 const KEY = 'gwm.lang';
-const LOCALES = { zh: 'zh-CN', en: 'en-US' };
+const LOCALES = { zh: 'zh-CN', zhHant: 'zh-TW', en: 'en-US' };
 
 const plural = (count, word) => `${count} ${Number(count) === 1 ? word : `${word}s`}`;
 
@@ -132,6 +132,132 @@ const MESSAGES = {
     'diff.readFailed': p => `读取 diff 失败：${p.cause}`,
     'diff.invalidScope': '无效的 diff 范围。',
     // </zh>
+  },
+  zhHant: {
+    // <zhHant>
+    'list.separator': '、',
+
+    'ui.disconnected': '連線已中斷，正在重新連線…',
+    'ui.updateAvailable': p => `發現新版本 v${p.version}（檢視）`,
+    'ui.addRepository': '新增儲存庫',
+    'ui.addPlaceholder': '儲存庫或任一 worktree 的路徑',
+    'ui.add': '新增',
+    'ui.baseBranch': '目前儲存庫的基準分支',
+    'ui.basePlaceholder': '留空自動偵測',
+    'ui.apply': '套用',
+    'ui.removeRepository': '移除此儲存庫',
+    'ui.confirmRemove': p => `停止監控「${p.name}」並刪除它的時間軸？儲存庫檔案不受影響。`,
+    'ui.idleMinutes': '靜默多少分鐘後提醒',
+    'ui.notifications': '瀏覽器通知',
+    'ui.pref.newCommit': '新提交',
+    'ui.pref.newOverlap': '新的重疊檔案',
+    'ui.pref.idle': '活躍後靜默',
+    'ui.enableNotifications': '開啟通知權限',
+    'ui.notify.unsupported': '目前的瀏覽器不支援通知。',
+    'ui.notify.granted': '通知已開啟，頁面保持開啟時生效。',
+    'ui.notify.denied': '通知權限被拒絕，請在瀏覽器的網站設定中允許後重新整理頁面。',
+    'ui.notify.default': '尚未授予通知權限。',
+    'ui.empty': '還沒有監控任何儲存庫。請在左側輸入路徑新增。',
+    'ui.tab.cards': '卡片',
+    'ui.tab.topology': '關係圖',
+    'ui.timeline': '時間軸',
+    'ui.resizeTimeline': '拖曳調整時間軸寬度，按兩下恢復預設',
+    'ui.resizeFiles': '拖曳調整檔案清單寬度，按兩下恢復預設',
+    'ui.hideSidebar': '收合側邊欄',
+    'ui.showSidebar': '展開側邊欄',
+    'ui.noTimeline': '尚無記錄。工具執行期間的變化會顯示在這裡。',
+    'ui.requestFailed': p => `請求失敗（${p.status}）`,
+
+    'ui.never': '無記錄',
+    'ui.justNow': '剛剛',
+    'ui.secondsAgo': p => `${p.count} 秒前`,
+    'ui.minutesAgo': p => `${p.count} 分鐘前`,
+    'ui.hoursAgo': p => `${p.count} 小時前`,
+
+    'ui.detached': '分離 HEAD',
+    'ui.detachedWorktree': p => `${p.name}（分離 HEAD）`,
+    'ui.activeRepository': '有活躍的 worktree',
+    'ui.overlapCount': '重疊變更的檔案數',
+    'ui.error': '錯誤',
+    'ui.active': '活躍',
+    'ui.mainWorktree': '主目錄',
+    'ui.noCommitYet': '尚無提交',
+    'ui.missing': '目錄遺失',
+    'ui.uncommittedFiles': p => `未提交 ${p.count} 個檔案`,
+    'ui.sinceBase': p => `相對 ${p.base}：↑${p.ahead} ↓${p.behind} · ${p.count} 個檔案`,
+    'ui.omittedFiles': p => `另有 ${p.count} 個檔案未列出`,
+    'ui.overlappingFiles': p => `⚠ ${p.count} 個檔案與其他 worktree 重疊`,
+    'ui.lastActivity': '最後活動：',
+    'ui.selectWorktree': '請選擇一個 worktree。',
+    'ui.uncommitted': '未提交',
+    'ui.relativeToBase': p => `相對 ${p.base}`,
+    'ui.noChanges': '沒有變更。',
+    'ui.binary': '二進位',
+    'ui.alsoModifiedBy': p => `⚠ 也被 ${p.names} 修改`,
+    'ui.tooManyFiles': p => `檔案過多，另有 ${p.count} 個未列出。`,
+
+    'ui.selectFile': '選擇一個檔案查看變更。',
+    'ui.fileGone': '該檔案已不在目前的變更清單中。',
+    'ui.loading': '正在讀取…',
+    'ui.binaryDiff': '二進位檔案，不顯示內容。',
+    'ui.emptyDiff': '沒有可顯示的內容（空檔案，或僅重新命名、權限變更）。',
+    'ui.truncatedDiff': '內容過大，僅顯示開頭部分。',
+
+    'ui.uncommittedBadge': p => `${p.count} 未提交`,
+    'ui.mergedFrom': p => `合併自 ${p.name}`,
+    'ui.stackedOn': p => `基於 ${p.name}`,
+    'ui.toggleCommits': '展開或收合提交',
+    'ui.commitGap': p => `相隔 ${p.count} 個提交`,
+    'ui.relation.synced': '已同步',
+    'ui.relation.fastForward': '可快轉',
+    'ui.relation.diverged': '需變基',
+    'ui.relation.behind': p => `落後（已包含於 ${p.base}）`,
+    'ui.moreCommits': p => `顯示更早的 ${p.count} 個提交`,
+    'ui.noCommits': '還沒有可顯示的提交。',
+    'ui.noBaseBranch': '找不到基準分支，請在左側設定。',
+    'ui.unrelated': '無法定位（還沒有提交、與基準分支沒有共同歷史，或分叉點早於最近 2000 個提交）：',
+
+    'file.kind.added': '增',
+    'file.kind.modified': '改',
+    'file.kind.deleted': '刪',
+    'file.kind.renamed': '移',
+    'file.kind.untracked': '新',
+    'file.kind.conflicted': '衝',
+
+    'activity.kind.fileChanged': '變更',
+    'activity.kind.fileModified': '再次修改',
+    'activity.kind.fileReverted': '還原變更',
+    'activity.kind.committed': '新提交',
+    'activity.kind.headMoved': 'HEAD 移動',
+    'activity.kind.branchSwitched': '切換分支',
+    'activity.kind.worktreeAdded': '新增 worktree',
+    'activity.kind.worktreeRemoved': '移除 worktree',
+
+    'activity.bulk': p => `${p.count} 個檔案，例如 ${p.items}`,
+    'activity.branchSwitched': p => `${p.from ?? '分離 HEAD'} → ${p.to ?? '分離 HEAD'}`,
+    'activity.detached': '分離 HEAD',
+
+    'alert.title.newCommit': p => `新提交 · ${p.repo}`,
+    'alert.title.newOverlap': p => `重疊變更 · ${p.repo}`,
+    'alert.title.idle': p => `已靜默 · ${p.repo}`,
+    'alert.commit': p => `${p.worktree}：${p.commit}`,
+    'alert.overlap': p => `${p.path} 同時被 ${p.items} 修改`,
+    'alert.overlaps': p => `${p.count} 個檔案出現重疊變更，例如 ${p.path}`,
+    'alert.idle': p => `${p.worktree} 已 ${p.minutes} 分鐘沒有變化`,
+
+    'git.timeout': p => `git 執行逾時：${p.command}`,
+    'git.exit': p => `git 結束代碼 ${p.code}`,
+    'git.startFailed': p => p.cause ? `無法啟動 git：${p.cause}` : '無法啟動 git。',
+    'repo.unavailable': p => `儲存庫無法使用：${p.path}`,
+    'repo.directoryMissing': p => `目錄不存在：${p.path}`,
+    'repo.readFailed': p => `讀取儲存庫失敗：${p.cause}`,
+    'repo.notMonitorable': p => `不是可監控的 git 儲存庫（裸儲存庫需至少有一個 worktree）：${p.path}`,
+    'repo.branchNotFound': p => `找不到分支：${p.name}`,
+    'repo.pathRequired': '請輸入儲存庫路徑。',
+    'settings.idleRange': p => `靜默提醒時間需在 ${p.min} 到 ${p.max} 分鐘之間。`,
+    'diff.readFailed': p => `讀取 diff 失敗：${p.cause}`,
+    'diff.invalidScope': '無效的 diff 範圍。',
+    // </zhHant>
   },
   en: {
     // <en>
@@ -264,7 +390,9 @@ const MESSAGES = {
 function initialLanguage() {
   const stored = localStorage.getItem(KEY);
   if (Object.hasOwn(MESSAGES, stored)) return stored;
-  return navigator.language?.toLowerCase().startsWith('zh') ? 'zh' : 'en';
+  const browser = navigator.language?.toLowerCase() ?? '';
+  if (!browser.startsWith('zh')) return 'en';
+  return /hant|-(tw|hk|mo)\b/.test(browser) ? 'zhHant' : 'zh';
 }
 
 let current = initialLanguage();

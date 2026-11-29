@@ -1,6 +1,6 @@
 # Git Worktree Monitor
 
-English | [简体中文](README.zh-CN.md)
+English | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md)
 
 When AI agents work in several git worktrees at once, watch what is happening in each of them on a local web page.
 
@@ -35,7 +35,7 @@ With `dotnet run`, put options after `--`, for example `dotnet run --project src
 
 ## Language
 
-The page is available in English and Chinese. It follows the browser language at first; switch with `中文 | EN` at the top of the sidebar, and the choice is remembered.
+The page is available in English, Simplified Chinese and Traditional Chinese. It follows the browser language at first; switch with `简 | 繁 | EN` at the top of the sidebar, and the choice is remembered.
 Console messages follow the system language. Errors reported by git or the operating system are shown as they are.
 Timeline entries recorded by earlier versions stay in Chinese.
 

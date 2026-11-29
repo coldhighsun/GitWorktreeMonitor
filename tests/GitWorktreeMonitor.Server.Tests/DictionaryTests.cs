@@ -22,12 +22,13 @@ public class DictionaryTests
     }
 
     [Fact]
-    public void BothLanguagesHaveTheSameKeys()
+    public void AllLanguagesHaveTheSameKeys()
     {
         var zh = Keys("zh");
 
         Assert.NotEmpty(zh);
         Assert.Equal(zh.Distinct(), zh);
+        Assert.Equal(zh, Keys("zhHant"));
         Assert.Equal(zh, Keys("en"));
     }
 
@@ -39,7 +40,7 @@ public class DictionaryTests
             .Where(code => code != TextCodes.Raw)
             .ToList();
 
-        foreach (var language in new[] { "zh", "en" })
+        foreach (var language in new[] { "zh", "zhHant", "en" })
             Assert.Empty(codes.Except(Keys(language)));
     }
 }
