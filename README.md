@@ -19,31 +19,53 @@ English | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md)
 
 ---
 
-When AI agents work in several git worktrees at once, watch what is happening in each of them on a local web page.
+**See what every AI agent is doing in every git worktree, live, in one browser tab.**
+
+When several AI agents (or you) work in parallel git worktrees, it is hard to know who changed what, who is behind, and who is about to collide. Git Worktree Monitor watches all worktrees of your repositories and shows branches, diffs, sync state and overlapping changes on a local web page. It only reads, and never writes to your repositories.
 
 <p align="center">
   <a href="docs/images/en/main.png"><img src="docs/images/en/main.png" alt="Cards view with a live diff" width="49%" /></a>
   <a href="docs/images/en/graph.png"><img src="docs/images/en/graph.png" alt="Position ruler" width="49%" /></a>
 </p>
 
-- Multiple repositories; every worktree is discovered automatically, and additions and removals show up live
-- Branch, changed files, added and removed lines, commits ahead and behind, time of last activity
-- Live diffs, either "uncommitted" or "against the base branch"
-- Activity timeline, warnings for changes overlapping across worktrees, browser notifications
-- Position ruler: the base branch is the axis and each worktree a row showing where it forked and whether it is in sync, can fast-forward, needs a rebase or is behind; open a row to see its commits
-- Resizable timeline column: drag its left edge, double-click to reset
-- Resizable file list: drag the divider between it and the diff, double-click to reset
-- The left sidebar collapses to a narrow strip and expands again
+## Highlights
 
-## Run
+- **Automatic discovery**: add a repository once; every worktree is found, and additions and removals show up live
+- **At-a-glance status**: branch, changed files, added and removed lines, commits ahead and behind, time of last activity
+- **Live diffs**: "uncommitted" or "against the base branch", with a resizable file list
+- **Position ruler**: the base branch is the axis and each worktree a row showing where it forked and whether it is in sync, can fast-forward, needs a rebase or is behind
+- **Overlap warnings**: get told when two worktrees change the same file, plus an activity timeline and browser notifications
+- **Read-only and local**: runs no git command that writes, and listens on `127.0.0.1` only
+- **Three UI languages**: English, Simplified Chinese and Traditional Chinese
 
-Requires the .NET 11 SDK and git.
+## Quick start
+
+Git must be installed. Pick one way to get the tool:
+
+**Option 1: dotnet tool** (needs the .NET 11 SDK)
 
 ```powershell
+dotnet tool install -g GitWorktreeMonitor
+git-worktree-monitor
+```
+
+**Option 2: portable build** (no .NET needed). Download the archive for your platform (win/linux/osx, x64 and arm64) from [GitHub Releases](https://github.com/coldhighsun/GitWorktreeMonitor/releases), unpack it and run `git-worktree-monitor`.
+
+**Option 3: from source** (needs the .NET 11 SDK)
+
+```powershell
+git clone https://github.com/coldhighsun/GitWorktreeMonitor.git
+cd GitWorktreeMonitor
 dotnet run --project src/GitWorktreeMonitor.Server
 ```
 
-<http://127.0.0.1:5199> opens automatically. Add a repository by entering its path (or the path of any of its worktrees) on the left.
+## Usage
+
+1. Start the tool. <http://127.0.0.1:5199> opens in your browser automatically.
+2. Enter the path of a repository (or of any of its worktrees) in **Add repository** on the left, then click **Add**.
+3. Pick a worktree card to see its changes, switch to **Graph** for the position ruler, and enable browser notifications if you want alerts.
+
+Command-line options:
 
 | Option | Description |
 |---|---|
@@ -55,30 +77,27 @@ dotnet run --project src/GitWorktreeMonitor.Server
 
 With `dotnet run`, put options after `--`, for example `dotnet run --project src/GitWorktreeMonitor.Server -- --port 6000`.
 
+## Tips
+
+- Timeline column: drag its left edge to resize, double-click to reset; the **»** button collapses it to the right
+- File list: drag the divider between it and the diff, double-click to reset
+- The left sidebar collapses to a narrow strip and expands again
+
 ## Language
 
-The page is available in English, Simplified Chinese and Traditional Chinese. It follows the browser language at first; switch with `简 | 繁 | EN` at the top of the sidebar, and the choice is remembered.
+The page follows the browser language at first; switch with `简 | 繁 | EN` at the top of the sidebar, and the choice is remembered.
 Console messages follow the system language. Errors reported by git or the operating system are shown as they are.
 Timeline entries recorded by earlier versions stay in Chinese.
 
-## Install as a dotnet tool
-
-```powershell
-dotnet tool install -g GitWorktreeMonitor
-git-worktree-monitor
-```
-
-Versions come from git tags via MinVer. Pushing a tag such as `v1.2.3` runs the CI workflow, which publishes the package to nuget.org (Trusted Publishing) and creates a GitHub release.
-
-Portable builds that bundle the .NET runtime (win/linux/osx, x64 and arm64) are attached to each [GitHub release](https://github.com/coldhighsun/GitWorktreeMonitor/releases); unpack and run, git is still required.
-
-## Publish as a single exe
+## Build a single exe
 
 ```powershell
 dotnet publish src/GitWorktreeMonitor.Server -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish
 ```
 
 The result is `publish/git-worktree-monitor.exe` with the web assets embedded. The target machine still needs git.
+
+Versions come from git tags via MinVer. Pushing a tag such as `v1.2.3` runs the CI workflow, which publishes the package to nuget.org (Trusted Publishing) and creates a GitHub release with the portable builds attached.
 
 ## Read-only towards repositories
 

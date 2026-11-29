@@ -19,31 +19,53 @@
 
 ---
 
-用 AI 同時在多個 git worktree 裡開發時，用一個本機網頁即時查看每個 worktree 正在發生什麼。
+**在一個瀏覽器頁面裡，即時查看每個 AI 在每個 git worktree 裡做了什麼。**
+
+當多個 AI（或你自己）在並行的 git worktree 裡開發時，很難知道誰改了什麼、誰落後了、誰快要衝突了。Git Worktree Monitor 監看你儲存庫的所有 worktree，用一個本機網頁呈現分支、diff、同步狀態和重疊變更。它只讀取，不會往你的儲存庫寫入任何東西。
 
 <p align="center">
   <a href="docs/images/zh-TW/main.png"><img src="docs/images/zh-TW/main.png" alt="卡片檢視與即時 diff" width="49%" /></a>
   <a href="docs/images/zh-TW/graph.png"><img src="docs/images/zh-TW/graph.png" alt="位置標尺" width="49%" /></a>
 </p>
 
-- 多儲存庫；自動發現每個儲存庫的全部 worktree，新增和刪除即時反映
-- 分支、變更檔案、增刪行數、領先/落後提交數、最後活動時間
-- 即時 diff，分「未提交」和「相對基準分支」兩種範圍
-- 活動時間軸、跨 worktree 的重疊變更預警、瀏覽器通知
-- 位置標尺圖：基準分支為橫軸，每個 worktree 一列，標出分叉位置和「已同步 / 可快轉 / 需變基 / 落後」，點開看提交
-- 時間軸欄寬度可調：拖曳左邊緣，按兩下恢復預設
-- 檔案清單寬度可調：拖曳它與變更詳情之間的分隔線，按兩下恢復預設
-- 左側欄可收合為窄條，再點一下展開
+## 功能亮點
 
-## 執行
+- **自動發現**：新增一次儲存庫，所有 worktree 自動出現，新增和刪除即時反映
+- **狀態一目了然**：分支、變更檔案、增刪行數、領先/落後提交數、最後活動時間
+- **即時 diff**：分「未提交」和「相對基準分支」兩種範圍，檔案清單寬度可調
+- **位置標尺圖**：基準分支為橫軸，每個 worktree 一列，標出分叉位置和「已同步 / 可快轉 / 需變基 / 落後」
+- **重疊預警**：兩個 worktree 改了同一個檔案時提醒你，另有活動時間軸和瀏覽器通知
+- **唯讀且本機**：不執行任何會寫入儲存庫的 git 命令，只監聽 `127.0.0.1`
+- **三種介面語言**：簡體中文、繁體中文、英文
 
-需要 .NET 11 SDK 和 git。
+## 快速開始
+
+需要先安裝 git。任選一種方式取得：
+
+**方式一：dotnet tool**（需要 .NET 11 SDK）
 
 ```powershell
+dotnet tool install -g GitWorktreeMonitor
+git-worktree-monitor
+```
+
+**方式二：可攜式套件**（不需安裝 .NET）：從 [GitHub Releases](https://github.com/coldhighsun/GitWorktreeMonitor/releases) 下載對應平台（win/linux/osx，x64 與 arm64）的壓縮檔，解壓後執行 `git-worktree-monitor`。
+
+**方式三：從原始碼執行**（需要 .NET 11 SDK）
+
+```powershell
+git clone https://github.com/coldhighsun/GitWorktreeMonitor.git
+cd GitWorktreeMonitor
 dotnet run --project src/GitWorktreeMonitor.Server
 ```
 
-啟動後自動開啟 <http://127.0.0.1:5199>，在左側輸入儲存庫（或任一 worktree）的路徑新增。
+## 使用
+
+1. 啟動後自動開啟 <http://127.0.0.1:5199>。
+2. 在左側「新增儲存庫」輸入儲存庫（或其任一 worktree）的路徑，按「新增」。
+3. 點選 worktree 卡片檢視變更，切到「關係圖」看位置標尺，需要提醒時開啟瀏覽器通知。
+
+命令列參數：
 
 | 參數 | 說明 |
 |---|---|
@@ -55,30 +77,27 @@ dotnet run --project src/GitWorktreeMonitor.Server
 
 透過 `dotnet run` 傳參數時寫在 `--` 之後，例如 `dotnet run --project src/GitWorktreeMonitor.Server -- --port 6000`。
 
+## 小技巧
+
+- 時間軸欄：拖曳左邊緣調整寬度，按兩下恢復預設；按 **»** 可收合到右側
+- 檔案清單：拖曳它與變更詳情之間的分隔線調整寬度，按兩下恢復預設
+- 左側欄可收合為窄條，再點一下展開
+
 ## 介面語言
 
-網頁支援簡體中文、繁體中文和英文。首次開啟時跟隨瀏覽器語言，可用側欄頂部的 `简 | 繁 | EN` 切換，選擇會被記住。
+首次開啟時跟隨瀏覽器語言，可用側欄頂部的 `简 | 繁 | EN` 切換，選擇會被記住。
 主控台提示跟隨系統語言。git 或作業系統自身的錯誤訊息原樣顯示。
 舊版本記錄的時間軸項目維持簡體中文。
 
-## 作為 dotnet tool 安裝
-
-```powershell
-dotnet tool install -g GitWorktreeMonitor
-git-worktree-monitor
-```
-
-版本號由 MinVer 根據 git tag 產生。推送形如 `v1.2.3` 的 tag 會觸發 CI：透過 Trusted Publishing 發佈到 nuget.org，並建立 GitHub Release。
-
-每個 [GitHub Release](https://github.com/coldhighsun/GitWorktreeMonitor/releases) 都附帶內建 .NET 執行階段的可攜式套件（win/linux/osx，x64 與 arm64），解壓即用，仍需安裝 git。
-
-## 發佈為單一 exe
+## 打包為單一 exe
 
 ```powershell
 dotnet publish src/GitWorktreeMonitor.Server -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish
 ```
 
 產物是 `publish/git-worktree-monitor.exe`，網頁資源已內嵌。目標機器仍需安裝 git。
+
+版本號由 MinVer 根據 git tag 產生。推送形如 `v1.2.3` 的 tag 會觸發 CI：透過 Trusted Publishing 發佈到 nuget.org，並建立附帶可攜式套件的 GitHub Release。
 
 ## 對儲存庫唯讀
 
