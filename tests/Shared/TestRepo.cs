@@ -21,7 +21,8 @@ public sealed class TestRepo : IDisposable
 
     public static async Task<TestRepo> CreateAsync(bool initialCommit = true)
     {
-        var repo = new TestRepo(Path.Combine(Path.GetTempPath(), "gwm-tests", Guid.NewGuid().ToString("N")));
+        var container = Path.Combine(ResolveRealPath(Path.GetTempPath()), "gwm-tests", Guid.NewGuid().ToString("N"));
+        var repo = new TestRepo(container);
         Directory.CreateDirectory(repo.Root);
         await repo.GitAsync(repo.Root, "init", "-b", "main");
         await repo.GitAsync(repo.Root, "config", "user.name", "Test");
@@ -35,6 +36,32 @@ public sealed class TestRepo : IDisposable
         }
 
         return repo;
+    }
+
+    /// <summary>
+    /// Resolves symbolic links in every segment of an existing directory path. On macOS the temp
+    /// directory lives under <c>/var</c>, a link to <c>/private/var</c>, and git reports the resolved path.
+    /// </summary>
+    /// <param name="path">An existing directory path.</param>
+    /// <returns>The path with all directory links resolved.</returns>
+    private static string ResolveRealPath(string path)
+    {
+        var full = Path.GetFullPath(path);
+        var root = Path.GetPathRoot(full)!;
+        var current = root;
+        foreach (var segment in full[root.Length..].Split(
+                     [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar],
+                     StringSplitOptions.RemoveEmptyEntries))
+        {
+            current = Path.Combine(current, segment);
+            var target = new DirectoryInfo(current).ResolveLinkTarget(returnFinalTarget: true);
+            if (target is not null)
+            {
+                current = target.FullName;
+            }
+        }
+
+        return current;
     }
 
     public string Write(string relativePath, string text, string? root = null)
