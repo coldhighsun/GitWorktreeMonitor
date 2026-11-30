@@ -33,6 +33,20 @@ button {
   cursor: pointer;
 }
 button:hover { border-color: var(--accent); }
+button:disabled, input:disabled { opacity: 0.6; cursor: not-allowed; }
+form.busy button[type="submit"]::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  vertical-align: -1px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
 button.selected { background: var(--selected); border-color: var(--accent); }
 input[type="text"], input[type="number"] {
   width: 100%;

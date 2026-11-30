@@ -225,10 +225,30 @@ function upsert(repo) {
   else state.repos[index] = repo;
 }
 
+// Show or clear the in-progress state of a form: lock its controls and swap the submit label
+function setFormBusy(form, busy, idleKey, busyKey) {
+  form.classList.toggle('busy', busy);
+  form.setAttribute('aria-busy', String(busy));
+  for (const control of form.querySelectorAll('input, button')) control.disabled = busy;
+  form.querySelector('button[type="submit"]').textContent = t(busy ? busyKey : idleKey);
+}
+
+// Run a form submission with its busy state, ignoring repeat submits while it is running
+async function submitBusy(form, idleKey, busyKey, errorSelector, work) {
+  if (form.classList.contains('busy')) return;
+  setFormBusy(form, true, idleKey, busyKey);
+  try {
+    await attempt(errorSelector, work);
+  } finally {
+    setFormBusy(form, false, idleKey, busyKey);
+  }
+}
+
 function setUpControls() {
+  // Adding and re-reading a repository can take a while (git scan), so show progress
   $('#add-form').addEventListener('submit', event => {
     event.preventDefault();
-    attempt('#add-error', async () => {
+    submitBusy($('#add-form'), 'ui.add', 'ui.adding', '#add-error', async () => {
       const repo = await api.addRepository($('#add-path').value);
       $('#add-path').value = '';
       upsert(repo);
@@ -238,7 +258,7 @@ function setUpControls() {
 
   $('#repo-settings').addEventListener('submit', event => {
     event.preventDefault();
-    attempt('#repo-error', async () => {
+    submitBusy($('#repo-settings'), 'ui.apply', 'ui.applying', '#repo-error', async () => {
       const repo = await api.setBaseBranch(state.repoId, $('#base-branch').value.trim() || null);
       $('#base-branch').blur();
       upsert(repo);
