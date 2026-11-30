@@ -3,7 +3,13 @@ import { formatText, locale, t } from './i18n.js';
 
 const sum = (files, key) => files.reduce((total, file) => total + file[key], 0);
 
-const lineCounts = (added, removed) =>
+// A modified text file with no added or removed lines (for example a mode-only change)
+export const isContentUnchanged = file =>
+  file.kind === 'modified' && !file.isBinary && file.added === 0 && file.removed === 0;
+
+const visibleFiles = (files, hide) => hide ? files.filter(file => !isContentUnchanged(file)) : files;
+
+const lineCounts =(added, removed) =>
   el('span', { class: 'counts' }, el('span', { class: 'plus' }, `+${added}`), ' ', el('span', { class: 'minus' }, `−${removed}`));
 
 export function renderSidebar(container, state, actions) {
@@ -24,7 +30,7 @@ export function renderSidebar(container, state, actions) {
 export function renderCards(container, state, actions) {
   const repo = actions.currentRepo();
   container.replaceChildren(el('div', { class: 'cards' }, repo.worktrees.map(w => {
-    const files = w.uncommitted;
+    const files = visibleFiles(w.uncommitted, state.hideUnchanged);
     const overlapping = repo.overlaps.filter(o => o.worktreeIds.includes(w.id)).length;
     return el('button', {
       type: 'button',
@@ -43,7 +49,7 @@ export function renderCards(container, state, actions) {
         el('span', {}, t('ui.uncommittedFiles', { count: files.length }), ' ',
           lineCounts(sum(files, 'added'), sum(files, 'removed'))),
         repo.baseBranch && w.ahead !== null && el('span', {},
-          t('ui.sinceBase', { base: repo.baseBranch, ahead: w.ahead, behind: w.behind, count: w.sinceBase.length })),
+          t('ui.sinceBase', { base: repo.baseBranch, ahead: w.ahead, behind: w.behind, count: visibleFiles(w.sinceBase, state.hideUnchanged).length })),
         w.omittedFiles > 0 && el('span', { class: 'warn' }, t('ui.omittedFiles', { count: w.omittedFiles })),
         overlapping > 0 && el('span', { class: 'warn' }, t('ui.overlappingFiles', { count: overlapping })),
         el('span', { class: 'muted' }, t('ui.lastActivity'), timeAgo(w.lastActivity)),
@@ -61,7 +67,9 @@ export function renderFiles(container, state, actions) {
 
   const hasBase = repo.baseBranch !== null && worktree.ahead !== null;
   const scope = actions.currentScope();
-  const files = scope === 'base' ? worktree.sinceBase : worktree.uncommitted;
+  const allFiles = scope === 'base' ? worktree.sinceBase : worktree.uncommitted;
+  const files = visibleFiles(allFiles, state.hideUnchanged);
+  const hiddenCount = allFiles.length - files.length;
   const scopeButton = (value, text) => el('button', {
     type: 'button', class: scope === value ? 'selected' : '', onclick: () => actions.selectScope(value),
   }, text);
@@ -73,6 +81,13 @@ export function renderFiles(container, state, actions) {
       el('div', { class: 'segmented' },
         scopeButton('uncommitted', t('ui.uncommitted')),
         hasBase && scopeButton('base', t('ui.relativeToBase', { base: repo.baseBranch })))),
+    el('label', { class: 'check' },
+      el('input', {
+        type: 'checkbox',
+        checked: state.hideUnchanged,
+        onchange: event => actions.setHideUnchanged(event.target.checked),
+      }),
+      el('span', {}, t('ui.hideUnchanged'), hiddenCount > 0 && ` (${t('ui.hiddenCount', { count: hiddenCount })})`)),
     files.length === 0 ? el('p', { class: 'muted' }, t('ui.noChanges')) : el('ul', {}, files.map(file => {
       const others = repo.overlaps
         .find(o => o.path === file.path && o.worktreeIds.includes(worktree.id))?.worktreeIds

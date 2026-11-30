@@ -247,6 +247,22 @@ public class RepositoryReaderTests
     }
 
     [Fact]
+    public async Task Read_ModeOnlyChange_ReportsModifiedWithZeroLines()
+    {
+        using var repo = await TestRepo.CreateAsync();
+        await repo.GitAsync(repo.Root, "update-index", "--chmod=+x", "readme.txt");
+
+        var worktree = (await ReadAllAsync(repo.Root))[0];
+
+        var file = Assert.Single(worktree.Uncommitted);
+        Assert.Equal("readme.txt", file.Path);
+        Assert.Equal(ChangeKind.Modified, file.Kind);
+        Assert.Equal(0, file.Added);
+        Assert.Equal(0, file.Removed);
+        Assert.False(file.IsBinary);
+    }
+
+    [Fact]
     public async Task Read_Unchanged_CostsOneGitCallAndRereadsOnAnyChange()
     {
         var git = new GitRunner();
