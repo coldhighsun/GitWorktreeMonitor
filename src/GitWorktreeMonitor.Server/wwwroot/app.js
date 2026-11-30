@@ -225,15 +225,33 @@ function upsert(repo) {
   else state.repos[index] = repo;
 }
 
+// Show or clear the in-progress state of the add-repository form
+function setAddBusy(busy) {
+  const form = $('#add-form');
+  const button = form.querySelector('button[type="submit"]');
+  form.classList.toggle('busy', busy);
+  form.setAttribute('aria-busy', String(busy));
+  $('#add-path').disabled = busy;
+  button.disabled = busy;
+  button.textContent = t(busy ? 'ui.adding' : 'ui.add');
+}
+
 function setUpControls() {
-  $('#add-form').addEventListener('submit', event => {
+  $('#add-form').addEventListener('submit', async event => {
     event.preventDefault();
-    attempt('#add-error', async () => {
-      const repo = await api.addRepository($('#add-path').value);
-      $('#add-path').value = '';
-      upsert(repo);
-      actions.selectRepo(repo.id);
-    });
+    // Adding can take a while (git scan); ignore repeat submits meanwhile
+    if ($('#add-form').classList.contains('busy')) return;
+    setAddBusy(true);
+    try {
+      await attempt('#add-error', async () => {
+        const repo = await api.addRepository($('#add-path').value);
+        $('#add-path').value = '';
+        upsert(repo);
+        actions.selectRepo(repo.id);
+      });
+    } finally {
+      setAddBusy(false);
+    }
   });
 
   $('#repo-settings').addEventListener('submit', event => {
