@@ -126,9 +126,14 @@ dialog form { text-align: right; }
 .files, .diff { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; overflow: auto; min-height: 0; }
 .files { padding: 8px; }
 .files-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
+.file-options { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 6px; }
 .segmented { display: flex; gap: 4px; }
 .files li button { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; width: 100%; text-align: left; border-color: transparent; }
 .files li button:hover { border-color: var(--accent); }
+.files .tree ul { margin-left: 12px; padding-left: 6px; border-left: 1px solid var(--border); }
+.files li button.dir { align-items: center; }
+.files li button.has-selected { border-color: var(--accent); }
+.caret { width: 10px; color: var(--muted); }
 .path { flex: 1; min-width: 0; overflow-wrap: anywhere; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
 .overlap { flex-basis: 100%; font-size: 12px; }
 .kind { font-size: 11px; width: 18px; text-align: center; border-radius: 4px; border: 1px solid var(--border); }

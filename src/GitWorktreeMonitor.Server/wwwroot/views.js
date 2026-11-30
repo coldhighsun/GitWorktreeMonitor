@@ -12,6 +12,69 @@ const visibleFiles = (files, hide) => hide ? files.filter(file => !isContentUnch
 const lineCounts =(added, removed) =>
   el('span', { class: 'counts' }, el('span', { class: 'plus' }, `+${added}`), ' ', el('span', { class: 'minus' }, `−${removed}`));
 
+// Groups files by folder; a folder holding only one sub-folder and no files is merged into it (a/b/c on one row)
+export function buildTree(files) {
+  const root = { name: '', path: '', dirs: new Map(), files: [] };
+  for (const file of files) {
+    const parts = file.path.split('/');
+    parts.pop();
+    let node = root;
+    for (const part of parts) {
+      if (!node.dirs.has(part)) {
+        node.dirs.set(part, { name: part, path: node.path ? `${node.path}/${part}` : part, dirs: new Map(), files: [] });
+      }
+      node = node.dirs.get(part);
+    }
+    node.files.push(file);
+  }
+
+  const compress = node => {
+    // Iterate a copy: the map is modified inside the loop
+    for (const [key, child] of [...node.dirs]) {
+      let merged = child;
+      while (merged.files.length === 0 && merged.dirs.size === 1) {
+        const [only] = merged.dirs.values();
+        // key stays the path of the first folder in the chain, so a collapsed row survives the chain being split
+        merged = { ...only, name: `${merged.name}/${only.name}`, key: merged.key ?? merged.path };
+      }
+      compress(merged);
+      node.dirs.delete(key);
+      node.dirs.set(merged.name, merged);
+    }
+    return node;
+  };
+  return compress(root);
+}
+
+const countFiles = node => node.files.length + [...node.dirs.values()].reduce((total, dir) => total + countFiles(dir), 0);
+
+// List items for a tree node: folders first, then files, each sorted by name
+function treeItems(node, fileRow, state, actions) {
+  const byName = (a, b) => a.name.localeCompare(b.name);
+  const dirs = [...node.dirs.values()].sort(byName).map(dir => {
+    const key = dir.key ?? dir.path;
+    const collapsed = state.collapsedDirs.has(key);
+    // A collapsed folder hides the selected file, so mark the folder instead
+    const holdsSelection = collapsed && state.path?.startsWith(`${dir.path}/`);
+    return el('li', {},
+      el('button', {
+        type: 'button',
+        class: holdsSelection ? 'dir has-selected' : 'dir',
+        title: dir.path,
+        'aria-expanded': String(!collapsed),
+        onclick: () => actions.toggleDir(key),
+      },
+        el('span', { class: 'caret' }, collapsed ? '▸' : '▾'),
+        el('span', { class: 'path' }, dir.name),
+        el('span', { class: 'muted' }, String(countFiles(dir)))),
+      !collapsed && el('ul', {}, treeItems(dir, fileRow, state, actions)));
+  });
+  const files = [...node.files]
+    .sort((a, b) => a.path.split('/').pop().localeCompare(b.path.split('/').pop()))
+    .map(file => fileRow(file, true));
+  return [...dirs, ...files];
+}
+
 export function renderSidebar(container, state, actions) {
   container.replaceChildren(...state.repos.map(repo =>
     el('li', {},
@@ -70,6 +133,28 @@ export function renderFiles(container, state, actions) {
   const allFiles = scope === 'base' ? worktree.sinceBase : worktree.uncommitted;
   const files = visibleFiles(allFiles, state.hideUnchanged);
   const hiddenCount = allFiles.length - files.length;
+  // One changed file; in the tree only the file name is shown unless the file was renamed
+  const fileRow = (file, inTree) => {
+    const others = repo.overlaps
+      .find(o => o.path === file.path && o.worktreeIds.includes(worktree.id))?.worktreeIds
+      .filter(id => id !== worktree.id)
+      .map(id => repo.worktrees.find(w => w.id === id))
+      .filter(Boolean)
+      .map(worktreeLabel);
+    const name = file.oldPath ? `${file.oldPath} → ${file.path}` : inTree ? file.path.split('/').pop() : file.path;
+    return el('li', {},
+      el('button', {
+        type: 'button',
+        class: file.path === state.path ? 'selected' : '',
+        title: file.path,
+        onclick: () => actions.selectFile(file.path),
+      },
+        el('span', { class: `kind ${file.kind}` }, t(`file.kind.${file.kind}`)),
+        el('span', { class: 'path' }, name),
+        file.isBinary ? el('span', { class: 'muted' }, t('ui.binary')) : lineCounts(file.added, file.removed),
+        others?.length > 0 && el('span', { class: 'warn overlap' },
+          t('ui.alsoModifiedBy', { names: others.join(t('list.separator')) }))));
+  };
   const scopeButton = (value, text) => el('button', {
     type: 'button', class: scope === value ? 'selected' : '', onclick: () => actions.selectScope(value),
   }, text);
@@ -81,32 +166,24 @@ export function renderFiles(container, state, actions) {
       el('div', { class: 'segmented' },
         scopeButton('uncommitted', t('ui.uncommitted')),
         hasBase && scopeButton('base', t('ui.relativeToBase', { base: repo.baseBranch })))),
-    el('label', { class: 'check' },
-      el('input', {
-        type: 'checkbox',
-        checked: state.hideUnchanged,
-        onchange: event => actions.setHideUnchanged(event.target.checked),
-      }),
-      el('span', {}, t('ui.hideUnchanged'), hiddenCount > 0 && ` (${t('ui.hiddenCount', { count: hiddenCount })})`)),
-    files.length === 0 ? el('p', { class: 'muted' }, t('ui.noChanges')) : el('ul', {}, files.map(file => {
-      const others = repo.overlaps
-        .find(o => o.path === file.path && o.worktreeIds.includes(worktree.id))?.worktreeIds
-        .filter(id => id !== worktree.id)
-        .map(id => repo.worktrees.find(w => w.id === id))
-        .filter(Boolean)
-        .map(worktreeLabel);
-      return el('li', {},
-        el('button', {
-          type: 'button',
-          class: file.path === state.path ? 'selected' : '',
-          onclick: () => actions.selectFile(file.path),
-        },
-          el('span', { class: `kind ${file.kind}` }, t(`file.kind.${file.kind}`)),
-          el('span', { class: 'path' }, file.oldPath ? `${file.oldPath} → ${file.path}` : file.path),
-          file.isBinary ? el('span', { class: 'muted' }, t('ui.binary')) : lineCounts(file.added, file.removed),
-          others?.length > 0 && el('span', { class: 'warn overlap' },
-            t('ui.alsoModifiedBy', { names: others.join(t('list.separator')) }))));
-    })),
+    el('div', { class: 'file-options' },
+      el('label', { class: 'check' },
+        el('input', {
+          type: 'checkbox',
+          checked: state.hideUnchanged,
+          onchange: event => actions.setHideUnchanged(event.target.checked),
+        }),
+        el('span', {}, t('ui.hideUnchanged'), hiddenCount > 0 && ` (${t('ui.hiddenCount', { count: hiddenCount })})`)),
+      el('label', { class: 'check' },
+        el('input', {
+          type: 'checkbox',
+          checked: state.treeView,
+          onchange: event => actions.setTreeView(event.target.checked),
+        }),
+        el('span', {}, t('ui.treeView')))),
+    files.length === 0 ? el('p', { class: 'muted' }, t('ui.noChanges'))
+      : state.treeView ? el('ul', { class: 'tree' }, treeItems(buildTree(files), fileRow, state, actions))
+      : el('ul', {}, files.map(file => fileRow(file, false))),
     worktree.omittedFiles > 0 && el('p', { class: 'warn' }, t('ui.tooManyFiles', { count: worktree.omittedFiles })),
   ].filter(Boolean));
 }
