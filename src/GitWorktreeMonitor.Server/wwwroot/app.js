@@ -16,6 +16,8 @@ const state = {
   tab: localStorage.getItem('gwm.tab') ?? 'cards',
   worktreeId: null,
   scope: 'uncommitted',
+  // Hide files whose content did not change; on unless the user turned it off
+  hideUnchanged: localStorage.getItem('gwm.hideUnchanged') !== 'false',
   path: null,
   timeline: [],
   timelineRepo: null,
@@ -70,6 +72,11 @@ const actions = {
   },
   selectScope(scope) {
     state.scope = scope;
+    render();
+  },
+  setHideUnchanged(hide) {
+    state.hideUnchanged = hide;
+    localStorage.setItem('gwm.hideUnchanged', String(hide));
     render();
   },
   selectFile(path) {
