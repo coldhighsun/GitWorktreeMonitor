@@ -18,6 +18,10 @@ const state = {
   scope: 'uncommitted',
   // Hide files whose content did not change; on unless the user turned it off
   hideUnchanged: localStorage.getItem('gwm.hideUnchanged') !== 'false',
+  // Show changed files grouped by folder instead of a flat list; off unless the user turned it on
+  treeView: localStorage.getItem('gwm.treeView') === 'true',
+  // Folders the user collapsed in the tree view (full folder paths), kept in memory only
+  collapsedDirs: new Set(),
   path: null,
   timeline: [],
   timelineRepo: null,
@@ -60,23 +64,37 @@ const actions = {
   selectRepo(id) {
     state.repoId = id;
     state.worktreeId = state.path = null;
+    state.collapsedDirs.clear();
     localStorage.setItem('gwm.repo', id);
     errors.delete('#repo-error');
     showError('#repo-error');
     render();
   },
   selectWorktree(id) {
-    if (state.worktreeId !== id) state.path = null;
+    if (state.worktreeId !== id) {
+      state.path = null;
+      state.collapsedDirs.clear();
+    }
     chooseWorktree(id);
     render();
   },
   selectScope(scope) {
     state.scope = scope;
+    state.collapsedDirs.clear();
     render();
   },
   setHideUnchanged(hide) {
     state.hideUnchanged = hide;
     localStorage.setItem('gwm.hideUnchanged', String(hide));
+    render();
+  },
+  setTreeView(on) {
+    state.treeView = on;
+    localStorage.setItem('gwm.treeView', String(on));
+    render();
+  },
+  toggleDir(dir) {
+    if (!state.collapsedDirs.delete(dir)) state.collapsedDirs.add(dir);
     render();
   },
   selectFile(path) {
