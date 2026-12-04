@@ -16,6 +16,26 @@ public sealed class MonitorService : BackgroundService, IMonitorService
     private readonly List<RepositoryMonitor> _monitors = [];
     private volatile MonitorSettings _settings = new();
 
+    /// <summary>Longest quiet time or active window, in minutes.</summary>
+    private const int MaxMinutes = 240;
+
+    /// <summary>Shortest polling interval, in seconds; shorter would only burn CPU on git calls.</summary>
+    private const int MinPollSeconds = 2;
+
+    /// <summary>Longest polling interval, in seconds.</summary>
+    private const int MaxPollSeconds = 300;
+
+    /// <summary>Most ignored directory names.</summary>
+    private const int MaxIgnoredDirectories = 50;
+
+    /// <summary>Longest ignored directory name.</summary>
+    private const int MaxDirectoryNameLength = 100;
+
+    /// <summary>
+    /// Cancelled and replaced whenever the settings change, which ends the current wait between two refreshes.
+    /// </summary>
+    private CancellationTokenSource _settingsChanged = new();
+
     /// <summary>Creates the monitor service.</summary>
     public MonitorService(MonitorOptions options, RepositoryReader reader, TimeProvider time, ILogger<MonitorService> logger)
     {
@@ -147,19 +167,65 @@ public sealed class MonitorService : BackgroundService, IMonitorService
     /// <inheritdoc />
     public async Task UpdateSettingsAsync(MonitorSettings settings, CancellationToken ct = default)
     {
-        if (settings.IdleMinutes is < 1 or > 240)
-            throw new MonitorException(UiText.Of(TextCodes.SettingsIdleRange, ("min", 1), ("max", 240)));
+        var valid = Validate(settings);
 
         await _managing.WaitAsync(ct);
         try
         {
-            _settings = settings;
+            _settings = valid;
             Save();
         }
         finally
         {
             _managing.Release();
         }
+
+        // Cut the current wait short, so a new polling interval applies at once instead of after the old one ends
+        Interlocked.Exchange(ref _settingsChanged, new CancellationTokenSource()).Cancel();
+    }
+
+    /// <summary>
+    /// Checks the ranges and cleans the list of ignored directories: names are trimmed and de-duplicated, empty lines dropped.
+    /// </summary>
+    /// <param name="settings">Settings as sent by the client.</param>
+    /// <returns>The settings to store.</returns>
+    /// <exception cref="MonitorException">A value is out of range or is not a plain directory name.</exception>
+    private static MonitorSettings Validate(MonitorSettings settings)
+    {
+        if (settings.IdleMinutes is < 1 or > MaxMinutes)
+        {
+            throw new MonitorException(UiText.Of(TextCodes.SettingsIdleRange, ("min", 1), ("max", MaxMinutes)));
+        }
+
+        if (settings.PollSeconds is < MinPollSeconds or > MaxPollSeconds)
+        {
+            throw new MonitorException(UiText.Of(TextCodes.SettingsPollRange, ("min", MinPollSeconds), ("max", MaxPollSeconds)));
+        }
+
+        if (settings.ActiveMinutes is < 1 or > MaxMinutes)
+        {
+            throw new MonitorException(UiText.Of(TextCodes.SettingsActiveRange, ("min", 1), ("max", MaxMinutes)));
+        }
+
+        var names = settings.IgnoredDirectories
+            .Select(name => name?.Trim() ?? "")
+            .Where(name => name.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (names.Count > MaxIgnoredDirectories)
+        {
+            throw new MonitorException(UiText.Of(TextCodes.SettingsIgnoredTooMany, ("max", MaxIgnoredDirectories)));
+        }
+
+        // Only a single directory name makes sense: a path or a pattern would silently never match
+        var bad = names.FirstOrDefault(name =>
+            name is "." or ".." || name.Length > MaxDirectoryNameLength || name.IndexOfAny(['/', '\\', '*', '?', '\0']) >= 0);
+        if (bad is not null)
+        {
+            throw new MonitorException(UiText.Of(TextCodes.SettingsIgnoredInvalid, ("name", bad)));
+        }
+
+        return settings with { IgnoredDirectories = names };
     }
 
     /// <inheritdoc />
@@ -198,9 +264,22 @@ public sealed class MonitorService : BackgroundService, IMonitorService
     /// <inheritdoc />
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        using var timer = new PeriodicTimer(_context.Options.PollInterval, _context.Time);
-        while (await timer.WaitForNextTickAsync(stoppingToken))
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            // Read the interval each round so a changed setting applies; an update of the settings ends the wait early
+            using var wake = CancellationTokenSource.CreateLinkedTokenSource(
+                stoppingToken, Volatile.Read(ref _settingsChanged).Token);
+            try
+            {
+                await Task.Delay(_context.PollInterval, _context.Time, wake.Token);
+            }
+            catch (OperationCanceledException) when (!stoppingToken.IsCancellationRequested)
+            {
+                continue;
+            }
+
             await RefreshAllAsync(stoppingToken);
+        }
     }
 
     private Task RefreshAllAsync(CancellationToken ct) =>

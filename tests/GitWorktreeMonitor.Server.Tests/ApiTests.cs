@@ -164,6 +164,40 @@ public sealed class ApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Settings_NewFieldsRoundTripAndDefaultsApply()
+    {
+        var first = await _client.GetFromJsonAsync<JsonElement>("/api/settings", Ct);
+        Assert.Equal(JsonValueKind.Null, first.GetProperty("pollSeconds").ValueKind);
+        Assert.Equal(["node_modules", "bin", "obj"], first.GetProperty("ignoredDirectories").EnumerateArray().Select(e => e.GetString()));
+
+        var put = await _client.PutAsJsonAsync(
+            "/api/settings", new { idleMinutes = 7, pollSeconds = 30, activeMinutes = 10, ignoredDirectories = new[] { " dist ", "", ".venv" } }, Ct);
+        Assert.Equal(HttpStatusCode.OK, put.StatusCode);
+
+        var saved = await _client.GetFromJsonAsync<JsonElement>("/api/settings", Ct);
+        Assert.Equal(30, saved.GetProperty("pollSeconds").GetInt32());
+        Assert.Equal(10, saved.GetProperty("activeMinutes").GetInt32());
+        Assert.Equal(["dist", ".venv"], saved.GetProperty("ignoredDirectories").EnumerateArray().Select(e => e.GetString()));
+
+        // The whole set is replaced, so a body without the new fields puts them back to their defaults
+        await _client.PutAsJsonAsync("/api/settings", new { idleMinutes = 8 }, Ct);
+        var reset = await _client.GetFromJsonAsync<JsonElement>("/api/settings", Ct);
+        Assert.Equal(JsonValueKind.Null, reset.GetProperty("pollSeconds").ValueKind);
+        Assert.Equal(3, reset.GetProperty("ignoredDirectories").GetArrayLength());
+    }
+
+    [Theory]
+    [InlineData("""{ "pollSeconds": 1 }""")]
+    [InlineData("""{ "activeMinutes": 0 }""")]
+    [InlineData("""{ "ignoredDirectories": ["a/b"] }""")]
+    public async Task Settings_InvalidNewFields_Return400(string body)
+    {
+        using var content = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PutAsync("/api/settings", content, Ct)).StatusCode);
+    }
+
+    [Fact]
     public async Task Events_FirstIsSync()
     {
         await AddAsync();

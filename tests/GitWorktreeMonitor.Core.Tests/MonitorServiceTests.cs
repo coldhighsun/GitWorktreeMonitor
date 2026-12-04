@@ -455,6 +455,121 @@ public sealed class MonitorServiceTests : IAsyncLifetime
         Assert.Equal(12, (await StartAsync()).GetSettings().IdleMinutes);
     }
 
+    [Theory]
+    [InlineData(1, null, "settings.pollRange")]
+    [InlineData(301, null, "settings.pollRange")]
+    [InlineData(null, 0, "settings.activeRange")]
+    [InlineData(null, 241, "settings.activeRange")]
+    public async Task Settings_PollAndActiveOutOfRange_Throw(int? poll, int? active, string code)
+    {
+        var service = await StartAsync();
+
+        var error = await Assert.ThrowsAsync<MonitorException>(
+            () => service.UpdateSettingsAsync(new MonitorSettings(5, poll, active), Ct));
+
+        Assert.Equal(code, error.Text.Code);
+        Assert.Equal(new MonitorSettings(), service.GetSettings());
+    }
+
+    [Theory]
+    [InlineData("a/b")]
+    [InlineData("a\\b")]
+    [InlineData("*.log")]
+    [InlineData("what?")]
+    [InlineData("..")]
+    [InlineData(".")]
+    public async Task Settings_IgnoredDirectoryThatIsNotAName_Throws(string name)
+    {
+        var service = await StartAsync();
+
+        var error = await Assert.ThrowsAsync<MonitorException>(
+            () => service.UpdateSettingsAsync(new MonitorSettings(5, null, null, ["dist", name]), Ct));
+
+        Assert.Equal("settings.ignoredInvalid", error.Text.Code);
+        Assert.Equal(name, error.Text.Args!["name"]);
+    }
+
+    [Fact]
+    public async Task Settings_TooManyIgnoredDirectories_Throws()
+    {
+        var service = await StartAsync();
+        var names = Enumerable.Range(0, 51).Select(i => $"dir{i}").ToList();
+
+        var error = await Assert.ThrowsAsync<MonitorException>(
+            () => service.UpdateSettingsAsync(new MonitorSettings(5, null, null, names), Ct));
+
+        Assert.Equal("settings.ignoredTooMany", error.Text.Code);
+    }
+
+    [Fact]
+    public async Task Settings_IgnoredDirectories_AreCleanedAndPersisted()
+    {
+        var service = await StartAsync();
+
+        await service.UpdateSettingsAsync(new MonitorSettings(5, 30, 10, [" dist ", "", "Dist", ".venv", "  "]), Ct);
+
+        var saved = service.GetSettings();
+        Assert.Equal(["dist", ".venv"], saved.IgnoredDirectories);
+        var restarted = (await StartAsync()).GetSettings();
+        Assert.Equal(30, restarted.PollSeconds);
+        Assert.Equal(10, restarted.ActiveMinutes);
+        Assert.Equal(["dist", ".venv"], restarted.IgnoredDirectories);
+    }
+
+    [Fact]
+    public async Task Settings_PollIntervalChange_AppliesWithoutWaitingForTheOldInterval()
+    {
+        var git = new GitRunner();
+        // The option says ten minutes, so without the setting nothing would be read again during this test
+        var service = await StartAsync(TimeSpan.FromMinutes(10), git);
+        await service.AddRepositoryAsync(_repo.Root, Ct);
+        var before = git.Invocations;
+
+        await service.UpdateSettingsAsync(new MonitorSettings(5, 2), Ct);
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        timeout.CancelAfter(TimeSpan.FromSeconds(20));
+        while (git.Invocations == before)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(100), timeout.Token);
+        }
+    }
+
+    [Fact]
+    public async Task Settings_ActiveMinutes_OverridesTheOption()
+    {
+        // The option makes nothing active; the setting then makes a fresh commit count as recent activity
+        var service = await StartAsync(TimeSpan.FromMilliseconds(200), activeWindow: TimeSpan.Zero);
+        var added = await service.AddRepositoryAsync(_repo.Root, Ct);
+        Assert.False(added.Worktrees[0].IsActive);
+        var events = await CollectAsync(service);
+
+        await service.UpdateSettingsAsync(new MonitorSettings(5, null, 60), Ct);
+
+        var update = await WaitForAsync<RepositoryUpdated>(events, u => u.Repository.Worktrees[0].IsActive);
+        Assert.True(update.Repository.Worktrees[0].IsActive);
+    }
+
+    [Fact]
+    public async Task Settings_IgnoredDirectories_ApplyToRunningWatchers()
+    {
+        // Polling is set very long, so only the file watcher can notice a change
+        var service = await StartAsync(TimeSpan.FromMinutes(10));
+        await service.AddRepositoryAsync(_repo.Root, Ct);
+        var events = await CollectAsync(service);
+
+        _repo.Write("generated/a.txt", "x\n");
+        await WaitForAsync<RepositoryUpdated>(events, u => u.Repository.Worktrees[0].Uncommitted.Count == 1);
+        // The activity entry follows the update; take it out of the way so that only later events are counted
+        await WaitForAsync<ActivityRecorded>(events, _ => true);
+
+        await service.UpdateSettingsAsync(new MonitorSettings(5, null, null, ["generated"]), Ct);
+        _repo.Write("generated/b.txt", "y\n");
+        await Task.Delay(TimeSpan.FromSeconds(2), Ct);
+
+        Assert.False(events.TryRead(out var unexpected), $"Unexpected event: {unexpected}");
+    }
+
     [Fact]
     public async Task Restart_RestoresRepositories_AndRemoveDeletes()
     {

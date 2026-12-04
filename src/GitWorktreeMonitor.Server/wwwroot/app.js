@@ -143,6 +143,7 @@ function render() {
   const input = $('#base-branch');
   if (document.activeElement !== input) input.value = repo.baseBranch ?? '';
   showBaseRemote(repo);
+  $('#mute-repo').checked = notify.mutedRepos().has(repo.id);
   $('#repo-banner').hidden = !repo.error;
   $('#repo-banner').textContent = formatText(repo.error);
   for (const button of document.querySelectorAll('[data-tab]')) {
@@ -243,6 +244,26 @@ async function attempt(errorSelector, work) {
   }
 }
 
+// The settings as last saved on the server; it replaces them as a whole, so every save sends the complete set
+let settings = { idleMinutes: 5, pollSeconds: null, activeMinutes: null, ignoredDirectories: [] };
+
+const numberOrNull = text => text.trim() === '' ? null : Number(text);
+
+function showSettings() {
+  $('#idle-minutes').value = settings.idleMinutes;
+  $('#poll-seconds').value = settings.pollSeconds ?? '';
+  $('#active-minutes').value = settings.activeMinutes ?? '';
+  $('#ignored-dirs').value = settings.ignoredDirectories.join('\n');
+}
+
+// A rejected value stays in its field next to the error; the saved settings are left as they were
+function saveSettings(change) {
+  return attempt('#settings-error', async () => {
+    settings = await api.saveSettings({ ...settings, ...change });
+    showSettings();
+  });
+}
+
 function showPermission() {
   $('#notify-status').textContent = notify.permissionText();
   $('#enable-notifications').hidden = !notify.canRequest();
@@ -320,11 +341,18 @@ function setUpControls() {
     });
   }
 
-  $('#idle-minutes').addEventListener('change', event => {
-    attempt('#settings-error', () => api.saveSettings({ idleMinutes: Number(event.target.value) || 0 }));
+  $('#mute-repo').addEventListener('change', event => {
+    if (state.repoId) notify.setRepoMuted(state.repoId, event.target.checked);
   });
+
+  $('#idle-minutes').addEventListener('change', event => saveSettings({ idleMinutes: Number(event.target.value) || 0 }));
+  // An empty field means the built-in default
+  $('#poll-seconds').addEventListener('change', event => saveSettings({ pollSeconds: numberOrNull(event.target.value) }));
+  $('#active-minutes').addEventListener('change', event => saveSettings({ activeMinutes: numberOrNull(event.target.value) }));
+  $('#ignored-dirs').addEventListener('change', event => saveSettings({ ignoredDirectories: event.target.value.split('\n') }));
   attempt('#settings-error', async () => {
-    $('#idle-minutes').value = (await api.getSettings()).idleMinutes;
+    settings = await api.getSettings();
+    showSettings();
   });
 
   attempt('#settings-error', async () => {

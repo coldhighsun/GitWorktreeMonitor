@@ -109,7 +109,7 @@ The server listens on `127.0.0.1` only and rejects other hosts and cross-origin 
 
 ## Behavior and limitations
 
-- Changes are detected by watching files, with polling every 5 seconds as a fallback
+- Changes are detected by watching files, with polling as a fallback (every 5 seconds by default; adjustable under **Advanced settings**, 2 to 300 seconds)
 - The timeline records only changes made while the tool is running, and keeps the latest 2000 entries per repository
 - Two worktrees changing the same file are reported as overlapping. Where their changed lines can be compared (same fork point, text files, at most 50 overlapping files per repository), changes to different parts of the file are shown quietly with no notification, and only changes to the same or adjacent lines raise the "same lines" warning and notification. Otherwise the overlap is reported at file level, which does not mean they will conflict
 - git does not record where a worktree was created from, so the graph is derived from the commit history of each branch, looking back at most 2000 commits
@@ -119,7 +119,8 @@ The server listens on `127.0.0.1` only and rejects other hosts and cross-origin 
 - Each worktree lists at most 2000 changed files (tracked changes first); lines are not counted for untracked files over 1 MB; a single file diff is truncated beyond about 500,000 characters
 - When more than 20 files change in the same way during one refresh, the timeline records one summary; more than 5 new overlaps at once raise a single notification
 - A bare repository with several worktrees is supported; the bare repository needs at least one worktree
-- File events inside `node_modules`, `bin` and `obj` are ignored (polling still finds changes there that git does not ignore)
+- File events inside `node_modules`, `bin` and `obj` are ignored by default (polling still finds changes there that git does not ignore). **Advanced settings** takes other directory names, one per line; only plain names are supported, not paths or patterns
+- **Advanced settings** also sets how long a worktree counts as active (2 minutes by default). The checkbox in a repository's settings mutes its notifications in this browser
 - On Windows, a parent directory of a worktree may not be renameable while it is monitored
 - The tool cannot tell which AI or process made a change
 

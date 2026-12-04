@@ -24,7 +24,7 @@ body {
   font: 13px/1.5 system-ui, "Microsoft YaHei", sans-serif;
 }
 
-button, input { font: inherit; color: inherit; }
+button, input, textarea { font: inherit; color: inherit; }
 button {
   background: var(--panel);
   border: 1px solid var(--border);
@@ -48,13 +48,16 @@ form.busy button[type="submit"]::before {
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 button.selected { background: var(--selected); border-color: var(--accent); }
-input[type="text"], input[type="number"] {
+input[type="text"], input[type="number"], textarea {
   width: 100%;
   padding: 5px 8px;
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 6px;
 }
+textarea { resize: vertical; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+.advanced { display: flex; flex-direction: column; gap: 6px; }
+.advanced summary { cursor: pointer; color: var(--muted); margin-bottom: 6px; }
 h1 { font-size: 15px; margin: 0; }
 .brand { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; }
 .brand h1 { margin-right: auto; }

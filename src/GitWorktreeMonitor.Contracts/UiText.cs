@@ -67,6 +67,18 @@ public static class TextCodes
     /// <summary>The quiet time is out of range.</summary>
     public const string SettingsIdleRange = "settings.idleRange";
 
+    /// <summary>The polling interval is out of range.</summary>
+    public const string SettingsPollRange = "settings.pollRange";
+
+    /// <summary>The active window is out of range.</summary>
+    public const string SettingsActiveRange = "settings.activeRange";
+
+    /// <summary>An ignored directory name is not a plain directory name.</summary>
+    public const string SettingsIgnoredInvalid = "settings.ignoredInvalid";
+
+    /// <summary>Too many ignored directories.</summary>
+    public const string SettingsIgnoredTooMany = "settings.ignoredTooMany";
+
     /// <summary>Reading a diff failed.</summary>
     public const string DiffReadFailed = "diff.readFailed";
 

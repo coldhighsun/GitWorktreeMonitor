@@ -9,7 +9,16 @@ namespace GitWorktreeMonitor.Core.Monitoring;
 /// <summary>Dependencies shared by repository monitors.</summary>
 internal sealed record MonitorContext(
     MonitorOptions Options, RepositoryReader Reader, TimelineStore Timeline, AlertEngine Alerts,
-    EventBroadcaster Events, Func<MonitorSettings> Settings, TimeProvider Time, ILogger Logger);
+    EventBroadcaster Events, Func<MonitorSettings> Settings, TimeProvider Time, ILogger Logger)
+{
+    /// <summary>How long after a change a worktree counts as active: the setting, or the option when none is set.</summary>
+    public TimeSpan ActiveWindow =>
+        Settings().ActiveMinutes is { } minutes ? TimeSpan.FromMinutes(minutes) : Options.ActiveWindow;
+
+    /// <summary>Time between full refreshes: the setting, or the option when none is set.</summary>
+    public TimeSpan PollInterval =>
+        Settings().PollSeconds is { } seconds ? TimeSpan.FromSeconds(seconds) : Options.PollInterval;
+}
 
 /// <summary>Watches and refreshes one repository; refreshes run one at a time.</summary>
 internal sealed class RepositoryMonitor : IAsyncDisposable
@@ -213,7 +222,7 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
             Worktrees = next.Worktrees.Select(w =>
             {
                 var last = _activity.TryGetValue(w.Id, out var seen) && !(w.LastActivity > seen) ? seen : w.LastActivity;
-                var active = w with { LastActivity = last, IsActive = now - last < _context.Options.ActiveWindow };
+                var active = w with { LastActivity = last, IsActive = now - last < _context.ActiveWindow };
                 return active with { Cleanup = CleanupAdvisor.Advise(active, next.BaseBranch) };
             }).ToList(),
         };
@@ -291,7 +300,7 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
         {
             try
             {
-                _watchers[path] = new ChangeWatcher(path, OnChanged, () => OnWatcherError(path));
+                _watchers[path] = new ChangeWatcher(path, OnChanged, () => OnWatcherError(path), () => _context.Settings().IgnoredDirectories);
             }
             catch (Exception e) when (e is ArgumentException or IOException or UnauthorizedAccessException)
             {

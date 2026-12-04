@@ -26,6 +26,34 @@ public sealed class StorageTests : IDisposable
     }
 
     [Fact]
+    public void Config_OldFileWithoutNewSettings_GetsDefaults()
+    {
+        Directory.CreateDirectory(_dir);
+        File.WriteAllText(Path.Combine(_dir, "config.json"), """{ "repositories": [], "settings": { "idleMinutes": 9 } }""");
+
+        var settings = new ConfigStore(_dir).Load().Settings;
+
+        Assert.Equal(9, settings.IdleMinutes);
+        Assert.Null(settings.PollSeconds);
+        Assert.Null(settings.ActiveMinutes);
+        Assert.Equal(["node_modules", "bin", "obj"], settings.IgnoredDirectories);
+    }
+
+    [Fact]
+    public void Config_NewSettingsRoundTrip()
+    {
+        var settings = new MonitorSettings(7, 30, 15, ["dist", ".venv"]);
+        new ConfigStore(_dir).Save(new MonitorConfig([], settings));
+
+        var loaded = new ConfigStore(_dir).Load().Settings;
+
+        Assert.Equal(7, loaded.IdleMinutes);
+        Assert.Equal(30, loaded.PollSeconds);
+        Assert.Equal(15, loaded.ActiveMinutes);
+        Assert.Equal(["dist", ".venv"], loaded.IgnoredDirectories);
+    }
+
+    [Fact]
     public void Config_RoundTrips()
     {
         new ConfigStore(_dir).Save(new MonitorConfig([new RepositoryConfig("id", "C:/中文 仓库", "dev")], new MonitorSettings(9)));

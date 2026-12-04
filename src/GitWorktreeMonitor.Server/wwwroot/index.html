@@ -34,6 +34,7 @@
         <label for="base-branch" data-i18n="ui.baseBranch"></label>
         <input id="base-branch" type="text" data-i18n-placeholder="ui.basePlaceholder" autocomplete="off" spellcheck="false">
         <p id="base-remote" class="muted" hidden></p>
+        <label class="check"><input type="checkbox" id="mute-repo"><span data-i18n="ui.muteRepo"></span></label>
         <button type="submit" data-i18n="ui.apply"></button>
         <button type="button" id="remove-repo" class="danger" data-i18n="ui.removeRepository"></button>
         <p id="repo-error" class="error" hidden></p>
@@ -42,6 +43,15 @@
       <section class="stack">
         <label for="idle-minutes" data-i18n="ui.idleMinutes"></label>
         <input id="idle-minutes" type="number" min="1" max="240">
+        <details class="advanced">
+          <summary data-i18n="ui.advanced"></summary>
+          <label for="poll-seconds" data-i18n="ui.pollSeconds"></label>
+          <input id="poll-seconds" type="number" min="2" max="300" placeholder="5">
+          <label for="active-minutes" data-i18n="ui.activeMinutes"></label>
+          <input id="active-minutes" type="number" min="1" max="240" placeholder="2">
+          <label for="ignored-dirs" data-i18n="ui.ignoredDirs"></label>
+          <textarea id="ignored-dirs" rows="4" autocomplete="off" spellcheck="false"></textarea>
+        </details>
         <p id="settings-error" class="error" hidden></p>
       </section>
 
