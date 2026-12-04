@@ -267,6 +267,27 @@ public sealed class MonitorServiceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Add_ThreeWorktreesOnlyTwoCollide_EachGetsItsOwnLevel()
+    {
+        var (a, b) = await AddBigFileWorktreesAsync();
+        var c = await _repo.AddWorktreeAsync("c", "feat/c");
+        _repo.Write("big.txt", BigFile(5), a);
+        _repo.Write("big.txt", BigFile(5, 5), b);
+        _repo.Write("big.txt", BigFile(25), c);
+        var service = await StartAsync();
+
+        var added = await service.AddRepositoryAsync(_repo.Root, Ct);
+
+        var overlap = added.Overlaps.Single(o => o.Path == "big.txt");
+        var levels = overlap.Levels!;
+        string IdOf(string branch) => added.Worktrees.Single(w => w.Branch == branch).Id;
+        Assert.Equal(OverlapLevel.SameRegion, overlap.Level);
+        Assert.Equal(OverlapLevel.SameRegion, levels[IdOf("feat/a")]);
+        Assert.Equal(OverlapLevel.SameRegion, levels[IdOf("feat/b")]);
+        Assert.Equal(OverlapLevel.SameFile, levels[IdOf("feat/c")]);
+    }
+
+    [Fact]
     public async Task Add_CommittedAndUncommittedChanges_AreComparedTogether()
     {
         var (a, b) = await AddBigFileWorktreesAsync();

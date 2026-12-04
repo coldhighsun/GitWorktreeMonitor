@@ -103,8 +103,14 @@ public enum OverlapLevel
 /// <summary>A path changed by more than one worktree.</summary>
 /// <param name="Path">Relative path.</param>
 /// <param name="WorktreeIds">Worktrees that changed it.</param>
-/// <param name="Level">How closely their changes touch.</param>
-public sealed record Overlap(string Path, IReadOnlyList<string> WorktreeIds, OverlapLevel Level = OverlapLevel.Unknown);
+/// <param name="Level">How closely their changes touch, as the worst case among the worktrees.</param>
+/// <param name="Levels">
+/// The same for each worktree on its own, by worktree id: whether its changes touch those of at least one other.
+/// Null when the lines were not compared.
+/// </param>
+public sealed record Overlap(
+    string Path, IReadOnlyList<string> WorktreeIds, OverlapLevel Level = OverlapLevel.Unknown,
+    IReadOnlyDictionary<string, OverlapLevel>? Levels = null);
 
 /// <summary>How a worktree HEAD relates to the base branch.</summary>
 public enum BaseRelation

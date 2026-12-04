@@ -1,8 +1,13 @@
 import { el, shortSha, timeAgo, worktreeLabel } from './dom.js';
 import { formatText, locale, t } from './i18n.js';
 
-// Overlaps whose changed lines touch, as opposed to different parts of the same file
-const regionOverlaps = overlaps => overlaps.filter(o => o.level === 'sameRegion').length;
+// How closely one worktree touches the others in an overlap; older servers sent only the level of the whole group
+export const levelFor = (overlap, worktreeId) => overlap.levels?.[worktreeId] ?? overlap.level;
+
+// Overlaps whose changed lines touch, as opposed to different parts of the same file; with a worktree id, only
+// those it takes part in with its own lines
+export const regionOverlaps = (overlaps, worktreeId) =>
+  overlaps.filter(o => (worktreeId === undefined ? o.level : levelFor(o, worktreeId)) === 'sameRegion').length;
 
 const sum = (files, key) => files.reduce((total, file) => total + file[key], 0);
 
@@ -130,7 +135,7 @@ export function renderCards(container, state, actions) {
     const files = visibleFiles(w.uncommitted, state.hideUnchanged);
     const mine = repo.overlaps.filter(o => o.worktreeIds.includes(w.id));
     const overlapping = mine.length;
-    const sameLines = regionOverlaps(mine);
+    const sameLines = regionOverlaps(mine, w.id);
     return el('button', {
       type: 'button',
       class: `card${w.id === state.worktreeId ? ' selected' : ''}${w.isMissing || w.error ? ' broken' : ''}`,
@@ -181,6 +186,7 @@ export function renderFiles(container, state, actions) {
       .map(id => repo.worktrees.find(w => w.id === id))
       .filter(Boolean)
       .map(worktreeLabel);
+    const level = overlap && levelFor(overlap, worktree.id);
     const name = file.oldPath ? `${file.oldPath} → ${file.path}` : inTree ? file.path.split('/').pop() : file.path;
     return el('li', {},
       el('button', {
@@ -193,8 +199,8 @@ export function renderFiles(container, state, actions) {
         el('span', { class: 'path' }, name),
         file.isBinary ? el('span', { class: 'muted' }, t('ui.binary')) : lineCounts(file.added, file.removed),
         // Different parts of the same file are only a hint, so they are drawn quietly; the same lines stand out
-        others?.length > 0 && el('span', { class: `${overlap.level === 'sameFile' ? 'muted' : 'warn'} overlap` },
-          t(overlap.level === 'sameRegion' ? 'ui.sameLinesAs' : 'ui.alsoModifiedBy', { names: others.join(t('list.separator')) }))));
+        others?.length > 0 && el('span', { class: `${level === 'sameFile' ? 'muted' : 'warn'} overlap` },
+          t(level === 'sameRegion' ? 'ui.sameLinesAs' : 'ui.alsoModifiedBy', { names: others.join(t('list.separator')) }))));
   };
   const scopeButton = (value, text) => el('button', {
     type: 'button', class: scope === value ? 'selected' : '', onclick: () => actions.selectScope(value),

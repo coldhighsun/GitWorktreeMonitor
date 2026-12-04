@@ -71,4 +71,30 @@ public class OverlapAnalyzerTests
 
         Assert.Equal(OverlapLevel.Unknown, level);
     }
+
+    [Fact]
+    public void ClassifyEach_OnlyTwoOfFourCollide_TheOthersStayQuiet()
+    {
+        var levels = OverlapAnalyzer.ClassifyEach(
+            [Regions("m", (5, 5)), Regions("m", (5, 5)), Regions("m", (2, 2)), Regions("m", (25, 25))]);
+
+        Assert.Equal([OverlapLevel.SameRegion, OverlapLevel.SameRegion, OverlapLevel.SameFile, OverlapLevel.SameFile], levels);
+    }
+
+    [Fact]
+    public void ClassifyEach_OneCannotBeCompared_OnlyItAndItsPartnersAreUnknown()
+    {
+        var levels = OverlapAnalyzer.ClassifyEach([Regions("m", (1, 2)), Regions("m", (50, 51)), null]);
+
+        // The third is unknown with both, so the first two are too: each of them could not be compared with it
+        Assert.Equal([OverlapLevel.Unknown, OverlapLevel.Unknown, OverlapLevel.Unknown], levels);
+    }
+
+    [Fact]
+    public void ClassifyEach_CollisionOutranksUnknown()
+    {
+        var levels = OverlapAnalyzer.ClassifyEach([Regions("m", (5, 6)), Regions("m", (6, 9)), Regions("other", (100, 101))]);
+
+        Assert.Equal([OverlapLevel.SameRegion, OverlapLevel.SameRegion, OverlapLevel.Unknown], levels);
+    }
 }

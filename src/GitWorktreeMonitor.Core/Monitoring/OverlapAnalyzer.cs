@@ -24,24 +24,60 @@ public sealed class OverlapAnalyzer(RepositoryReader reader)
     /// <returns>The level of the whole group.</returns>
     public static OverlapLevel Classify(IReadOnlyList<ChangedRegions?> regions)
     {
-        var comparable = true;
+        var each = ClassifyEach(regions);
+        if (each.Contains(OverlapLevel.SameRegion))
+        {
+            return OverlapLevel.SameRegion;
+        }
+
+        return each.Contains(OverlapLevel.Unknown) ? OverlapLevel.Unknown : OverlapLevel.SameFile;
+    }
+
+    /// <summary>
+    /// Decides, for each worktree, how closely its changes to one file touch those of any other worktree: it is
+    /// <see cref="OverlapLevel.SameRegion"/> if it touches at least one other, otherwise <see cref="OverlapLevel.Unknown"/>
+    /// if it could not be compared with at least one other, otherwise <see cref="OverlapLevel.SameFile"/>.
+    /// </summary>
+    /// <param name="regions">One entry per worktree; null where the changed lines could not be read.</param>
+    /// <returns>One level per entry, in the same order.</returns>
+    public static OverlapLevel[] ClassifyEach(IReadOnlyList<ChangedRegions?> regions)
+    {
+        var levels = new OverlapLevel[regions.Count];
+        Array.Fill(levels, OverlapLevel.SameFile);
         for (var i = 0; i < regions.Count; i++)
         {
             for (var j = i + 1; j < regions.Count; j++)
             {
+                OverlapLevel pair;
                 if (regions[i] is not { } first || regions[j] is not { } second || first.MergeBase != second.MergeBase)
                 {
-                    comparable = false;
+                    pair = OverlapLevel.Unknown;
                 }
-                else if (AnyTouching(first.Ranges, second.Ranges))
+                else
                 {
-                    return OverlapLevel.SameRegion;
+                    pair = AnyTouching(first.Ranges, second.Ranges) ? OverlapLevel.SameRegion : OverlapLevel.SameFile;
                 }
+
+                // SameRegion outranks Unknown, which outranks SameFile
+                levels[i] = Stronger(levels[i], pair);
+                levels[j] = Stronger(levels[j], pair);
             }
         }
 
-        return comparable ? OverlapLevel.SameFile : OverlapLevel.Unknown;
+        return levels;
     }
+
+    /// <summary>The more worrying of two levels.</summary>
+    private static OverlapLevel Stronger(OverlapLevel a, OverlapLevel b) =>
+        Rank(a) >= Rank(b) ? a : b;
+
+    /// <summary>Orders the levels by how much attention they deserve.</summary>
+    private static int Rank(OverlapLevel level) => level switch
+    {
+        OverlapLevel.SameRegion => 2,
+        OverlapLevel.Unknown => 1,
+        _ => 0,
+    };
 
     /// <summary>
     /// Sets the level of every overlap. Without a base branch, or beyond <see cref="MaxAnalyzed"/> files, the level stays unknown.
@@ -81,7 +117,14 @@ public sealed class OverlapAnalyzer(RepositoryReader reader)
                     : null);
             }
 
-            result.Add(overlap with { Level = Classify(regions) });
+            var each = ClassifyEach(regions);
+            var levels = new Dictionary<string, OverlapLevel>();
+            foreach (var (position, id) in overlap.WorktreeIds.Index())
+            {
+                levels[id] = each[position];
+            }
+
+            result.Add(overlap with { Level = Classify(regions), Levels = levels });
         }
 
         _cache = used;
