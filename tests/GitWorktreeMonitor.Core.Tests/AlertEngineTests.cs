@@ -47,6 +47,53 @@ public class AlertEngineTests
         Assert.DoesNotContain(Step(both, 2), a => a.Kind == AlertKind.NewOverlap);
     }
 
+    private static RepositorySnapshot WithLevel(OverlapLevel level)
+    {
+        var repo = Repo(Worktree("a", files: [File("x")]), Worktree("b", files: [File("x")]));
+        return repo with { Overlaps = repo.Overlaps.Select(o => o with { Level = level }).ToList() };
+    }
+
+    [Fact]
+    public void Alert_SameFileOverlapIsSilent()
+    {
+        Step(Repo(Worktree("a"), Worktree("b")), 0);
+
+        Assert.DoesNotContain(Step(WithLevel(OverlapLevel.SameFile), 1), a => a.Kind == AlertKind.NewOverlap);
+    }
+
+    [Fact]
+    public void Alert_SameRegionOverlapUsesItsOwnText()
+    {
+        Step(Repo(Worktree("a"), Worktree("b")), 0);
+
+        var alert = Assert.Single(Step(WithLevel(OverlapLevel.SameRegion), 1), a => a.Kind == AlertKind.NewOverlap);
+
+        Assert.Equal("alert.regionOverlap", alert.Body.Code);
+        Assert.Equal("x", alert.Body.Args!["path"]);
+        Assert.Equal(2, alert.Body.Items!.Count);
+    }
+
+    [Fact]
+    public void Alert_OverlapReachingTheSameLinesAlertsOnceAndNotWhenItRetreats()
+    {
+        Step(Repo(Worktree("a"), Worktree("b")), 0);
+        Assert.DoesNotContain(Step(WithLevel(OverlapLevel.SameFile), 1), a => a.Kind == AlertKind.NewOverlap);
+
+        Assert.Single(Step(WithLevel(OverlapLevel.SameRegion), 2), a => a.Kind == AlertKind.NewOverlap);
+        Assert.DoesNotContain(Step(WithLevel(OverlapLevel.SameRegion), 3), a => a.Kind == AlertKind.NewOverlap);
+        Assert.DoesNotContain(Step(WithLevel(OverlapLevel.SameFile), 4), a => a.Kind == AlertKind.NewOverlap);
+    }
+
+    [Fact]
+    public void Alert_UnknownLevelStillAlertsLikeBefore()
+    {
+        Step(Repo(Worktree("a"), Worktree("b")), 0);
+
+        var alert = Assert.Single(Step(WithLevel(OverlapLevel.Unknown), 1), a => a.Kind == AlertKind.NewOverlap);
+
+        Assert.Equal("alert.overlap", alert.Body.Code);
+    }
+
     [Fact]
     public void Alert_ManyNewOverlapsBecomeOne()
     {

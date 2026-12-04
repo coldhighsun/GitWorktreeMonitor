@@ -28,6 +28,57 @@ public class GitParsersTests
     }
 
     [Fact]
+    public void ParseOldRanges_ReadsReplacementsDeletionsAndInsertions()
+    {
+        var output = string.Join('\n',
+            "diff --git a/f.txt b/f.txt", "index 1..2 100644", "--- a/f.txt", "+++ b/f.txt",
+            "@@ -3 +3 @@", "-old", "+new",
+            "@@ -10,3 +10,0 @@", "-a", "-b", "-c",
+            "@@ -20,0 +21,2 @@", "+x", "+y",
+            "@@ -0,0 +1,4 @@", "+z");
+
+        var ranges = GitParsers.ParseOldRanges(output);
+
+        Assert.Equal([new LineRange(3, 3), new LineRange(10, 12), new LineRange(21, 20), new LineRange(1, 0)], ranges);
+    }
+
+    [Fact]
+    public void ParseOldRanges_NoHunks_ReturnsEmpty()
+    {
+        Assert.Empty(GitParsers.ParseOldRanges(""));
+        Assert.Empty(GitParsers.ParseOldRanges("diff --git a/f b/f\nold mode 100644\nnew mode 100755\n"));
+        Assert.Empty(GitParsers.ParseOldRanges("Binary files a/f and b/f differ\n"));
+    }
+
+    [Theory]
+    [InlineData(3, 5, 5, 8, true)]
+    [InlineData(3, 5, 6, 8, true)]
+    [InlineData(3, 5, 7, 8, false)]
+    [InlineData(6, 8, 3, 5, true)]
+    [InlineData(6, 8, 1, 4, false)]
+    // An insertion after line 4 touches the lines on both sides of it, but not the ones further away
+    [InlineData(5, 4, 5, 6, true)]
+    [InlineData(5, 4, 4, 4, true)]
+    [InlineData(5, 4, 3, 3, false)]
+    [InlineData(5, 4, 7, 9, false)]
+    [InlineData(5, 4, 5, 4, true)]
+    public void LineRange_Touches_CountsSharedAndAdjacentLines(int aStart, int aEnd, int bStart, int bEnd, bool expected)
+    {
+        var a = new LineRange(aStart, aEnd);
+        var b = new LineRange(bStart, bEnd);
+
+        Assert.Equal(expected, a.Touches(b));
+        Assert.Equal(expected, b.Touches(a));
+    }
+
+    [Fact]
+    public void LineRange_Everything_TouchesAnyRangeWithoutOverflow()
+    {
+        Assert.True(LineRange.Everything.Touches(new LineRange(1000, 1002)));
+        Assert.True(new LineRange(int.MaxValue - 1, int.MaxValue).Touches(LineRange.Everything));
+    }
+
+    [Fact]
     public void WorktreeList_ParsesLockedWithAndWithoutReason()
     {
         var output = Z(

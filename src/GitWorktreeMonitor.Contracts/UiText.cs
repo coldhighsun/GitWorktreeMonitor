@@ -88,6 +88,9 @@ public static class TextCodes
     /// <summary>A file is changed by several worktrees.</summary>
     public const string AlertOverlap = "alert.overlap";
 
+    /// <summary>Several worktrees changed the same lines of a file.</summary>
+    public const string AlertRegionOverlap = "alert.regionOverlap";
+
     /// <summary>Many files started overlapping at once.</summary>
     public const string AlertOverlaps = "alert.overlaps";
 

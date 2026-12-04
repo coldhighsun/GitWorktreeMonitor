@@ -12,6 +12,11 @@ public sealed record RepositoryLocation(string CommonDir, string MainPath, bool 
     public string Anchor => IsBare ? CommonDir : MainPath;
 }
 
+/// <summary>Where a worktree changed one file, in the line numbers of the file as it was at the fork point.</summary>
+/// <param name="MergeBase">Commit the line numbers refer to; runs from different fork points cannot be compared.</param>
+/// <param name="Ranges">The changed runs of lines.</param>
+public sealed record ChangedRegions(string MergeBase, IReadOnlyList<LineRange> Ranges);
+
 /// <summary>Reads repository and worktree state through git without writing.</summary>
 public sealed class RepositoryReader(GitRunner git)
 {
@@ -152,6 +157,38 @@ public sealed class RepositoryReader(GitRunner git)
         {
             return Directory.Exists(path) ? empty with { Error = GitException.TextOf(e) } : empty with { IsMissing = true };
         }
+    }
+
+    /// <summary>
+    /// Reads which lines of a file a worktree changed since it forked from the base branch, committed and uncommitted together.
+    /// </summary>
+    /// <param name="worktreePath">Directory of the worktree.</param>
+    /// <param name="path">Path of the file relative to the worktree.</param>
+    /// <param name="isUntracked">Whether git does not track the file; it then counts as changed throughout.</param>
+    /// <param name="baseBranch">The base branch the fork point is taken from.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The changed runs, or null when they cannot be told (no HEAD, no common history, or too large a diff).</returns>
+    public async Task<ChangedRegions?> ReadChangedRegionsAsync(
+        string worktreePath, string path, bool isUntracked, string baseBranch, CancellationToken ct = default)
+    {
+        var head = await ResolveCommitAsync(worktreePath, "HEAD", ct);
+        if (head is null || await MergeBaseAsync(worktreePath, baseBranch, head, ct) is not { } mergeBase)
+        {
+            return null;
+        }
+
+        if (isUntracked)
+        {
+            return new ChangedRegions(mergeBase, [LineRange.Everything]);
+        }
+
+        var result = await git.RunAsync(
+            worktreePath,
+            ["--literal-pathspecs", "diff", "-U0", "--no-ext-diff", "--no-textconv", "--no-color", "--no-renames", mergeBase, "--", path],
+            ct, MaxDiffChars);
+        return result.ExitCode != 0 || result.Truncated
+            ? null
+            : new ChangedRegions(mergeBase, GitParsers.ParseOldRanges(result.StdOut));
     }
 
     /// <summary>Reads the commit graph along first parents.</summary>

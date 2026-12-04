@@ -87,10 +87,24 @@ public sealed record WorktreeSnapshot(
     int OmittedFiles, DateTimeOffset? LastActivity, bool IsActive, UiText? Error, RemoteSync? Remote = null,
     bool IsLocked = false, bool BranchAdvanced = false, CleanupHint? Cleanup = null);
 
+/// <summary>How closely the changes of several worktrees to one file touch each other.</summary>
+public enum OverlapLevel
+{
+    /// <summary>Not compared line by line, so a conflict cannot be ruled out.</summary>
+    Unknown,
+
+    /// <summary>The same file, but the changed lines do not touch; merging usually works.</summary>
+    SameFile,
+
+    /// <summary>Changed lines overlap or touch, so merging will very likely conflict.</summary>
+    SameRegion,
+}
+
 /// <summary>A path changed by more than one worktree.</summary>
 /// <param name="Path">Relative path.</param>
 /// <param name="WorktreeIds">Worktrees that changed it.</param>
-public sealed record Overlap(string Path, IReadOnlyList<string> WorktreeIds);
+/// <param name="Level">How closely their changes touch.</param>
+public sealed record Overlap(string Path, IReadOnlyList<string> WorktreeIds, OverlapLevel Level = OverlapLevel.Unknown);
 
 /// <summary>How a worktree HEAD relates to the base branch.</summary>
 public enum BaseRelation

@@ -18,6 +18,11 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
     private readonly SemaphoreSlim _refreshing = new(1, 1);
     private readonly Debouncer _debouncer;
 
+    /// <summary>
+    /// Tells overlaps on the same lines from overlaps elsewhere in the same file; only used while holding the refresh lock.
+    /// </summary>
+    private readonly OverlapAnalyzer _overlapAnalyzer;
+
     // The next three are guarded by _pendingGate
     private readonly Lock _pendingGate = new();
     private readonly HashSet<string> _pending = [];
@@ -45,6 +50,7 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
     {
         Config = config;
         _context = context;
+        _overlapAnalyzer = new OverlapAnalyzer(context.Reader);
         _debouncer = new Debouncer(context.Options.Quiet, context.Options.MaxDelay, RefreshPendingAsync, context.Time);
         _snapshot = Empty(null);
     }
@@ -161,9 +167,10 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
         }
 
         _rulerTopology = _topology;
+        var overlaps = await _overlapAnalyzer.AnalyzeAsync(ConflictDetector.Find(worktrees), worktrees, baseBranch, baseCommit, ct);
         return new RepositorySnapshot(
             Config.Id, DisplayName(root), root, baseBranch,
-            worktrees, ConflictDetector.Find(worktrees), RulerBuilder.Build(_topology, worktrees, baseBranch), null, baseRemote);
+            worktrees, overlaps, RulerBuilder.Build(_topology, worktrees, baseBranch), null, baseRemote);
     }
 
     /// <summary>

@@ -1,6 +1,9 @@
 import { el, shortSha, timeAgo, worktreeLabel } from './dom.js';
 import { formatText, locale, t } from './i18n.js';
 
+// Overlaps whose changed lines touch, as opposed to different parts of the same file
+const regionOverlaps = overlaps => overlaps.filter(o => o.level === 'sameRegion').length;
+
 const sum = (files, key) => files.reduce((total, file) => total + file[key], 0);
 
 // A modified text file with no added or removed lines (for example a mode-only change)
@@ -112,7 +115,12 @@ export function renderSidebar(container, state, actions) {
       },
         el('span', { class: 'repo-name' }, repo.name),
         repo.worktrees.some(w => w.isActive) && el('span', { class: 'dot', title: t('ui.activeRepository') }),
-        repo.overlaps.length > 0 && el('span', { class: 'badge', title: t('ui.overlapCount') }, `⚠ ${repo.overlaps.length}`),
+        repo.overlaps.length > 0 && el('span', {
+          class: regionOverlaps(repo.overlaps) > 0 ? 'badge bad' : 'badge',
+          title: regionOverlaps(repo.overlaps) > 0
+            ? t('ui.overlapCountRegion', { count: regionOverlaps(repo.overlaps) })
+            : t('ui.overlapCount'),
+        }, `⚠ ${repo.overlaps.length}`),
         repo.error && el('span', { class: 'badge bad', title: formatText(repo.error) }, t('ui.error'))))));
 }
 
@@ -120,7 +128,9 @@ export function renderCards(container, state, actions) {
   const repo = actions.currentRepo();
   container.replaceChildren(el('div', { class: 'cards' }, repo.worktrees.map(w => {
     const files = visibleFiles(w.uncommitted, state.hideUnchanged);
-    const overlapping = repo.overlaps.filter(o => o.worktreeIds.includes(w.id)).length;
+    const mine = repo.overlaps.filter(o => o.worktreeIds.includes(w.id));
+    const overlapping = mine.length;
+    const sameLines = regionOverlaps(mine);
     return el('button', {
       type: 'button',
       class: `card${w.id === state.worktreeId ? ' selected' : ''}${w.isMissing || w.error ? ' broken' : ''}`,
@@ -143,7 +153,8 @@ export function renderCards(container, state, actions) {
         w.remote && el('span', { class: w.remote.behind > 0 ? 'warn' : 'muted', title: t('ui.remoteHint') },
           t('ui.remoteSync', w.remote)),
         w.omittedFiles > 0 && el('span', { class: 'warn' }, t('ui.omittedFiles', { count: w.omittedFiles })),
-        overlapping > 0 && el('span', { class: 'warn' }, t('ui.overlappingFiles', { count: overlapping })),
+        overlapping > 0 && el('span', { class: 'warn' }, t('ui.overlappingFiles', { count: overlapping }),
+          sameLines > 0 && ` ${t('ui.overlappingLines', { count: sameLines })}`),
         el('span', { class: 'muted' }, t('ui.lastActivity'), timeAgo(w.lastActivity)),
       ]);
   })));
@@ -164,8 +175,8 @@ export function renderFiles(container, state, actions) {
   const hiddenCount = allFiles.length - files.length;
   // One changed file; in the tree only the file name is shown unless the file was renamed
   const fileRow = (file, inTree) => {
-    const others = repo.overlaps
-      .find(o => o.path === file.path && o.worktreeIds.includes(worktree.id))?.worktreeIds
+    const overlap = repo.overlaps.find(o => o.path === file.path && o.worktreeIds.includes(worktree.id));
+    const others = overlap?.worktreeIds
       .filter(id => id !== worktree.id)
       .map(id => repo.worktrees.find(w => w.id === id))
       .filter(Boolean)
@@ -181,8 +192,9 @@ export function renderFiles(container, state, actions) {
         el('span', { class: `kind ${file.kind}` }, t(`file.kind.${file.kind}`)),
         el('span', { class: 'path' }, name),
         file.isBinary ? el('span', { class: 'muted' }, t('ui.binary')) : lineCounts(file.added, file.removed),
-        others?.length > 0 && el('span', { class: 'warn overlap' },
-          t('ui.alsoModifiedBy', { names: others.join(t('list.separator')) }))));
+        // Different parts of the same file are only a hint, so they are drawn quietly; the same lines stand out
+        others?.length > 0 && el('span', { class: `${overlap.level === 'sameFile' ? 'muted' : 'warn'} overlap` },
+          t(overlap.level === 'sameRegion' ? 'ui.sameLinesAs' : 'ui.alsoModifiedBy', { names: others.join(t('list.separator')) }))));
   };
   const scopeButton = (value, text) => el('button', {
     type: 'button', class: scope === value ? 'selected' : '', onclick: () => actions.selectScope(value),

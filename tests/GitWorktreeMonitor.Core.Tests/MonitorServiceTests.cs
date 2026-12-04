@@ -226,6 +226,109 @@ public sealed class MonitorServiceTests : IAsyncLifetime
         Assert.All(added.Worktrees, w => Assert.Null(w.Cleanup));
     }
 
+    // A 30 line file on main, with two worktrees forked from it
+    private async Task<(string A, string B)> AddBigFileWorktreesAsync()
+    {
+        _repo.Write("big.txt", BigFile());
+        await _repo.CommitAllAsync("big");
+        return (await _repo.AddWorktreeAsync("a", "feat/a"), await _repo.AddWorktreeAsync("b", "feat/b"));
+    }
+
+    private static string BigFile(params int[] changedLines) =>
+        string.Concat(Enumerable.Range(1, 30).Select(i => changedLines.Contains(i) ? $"changed {i}\n" : $"line {i}\n"));
+
+    private static OverlapLevel? LevelOf(RepositorySnapshot repository) =>
+        repository.Overlaps.SingleOrDefault(o => o.Path == "big.txt")?.Level;
+
+    [Fact]
+    public async Task Add_SameFileDifferentLines_IsSameFile()
+    {
+        var (a, b) = await AddBigFileWorktreesAsync();
+        _repo.Write("big.txt", BigFile(2), a);
+        _repo.Write("big.txt", BigFile(20), b);
+        var service = await StartAsync();
+
+        var added = await service.AddRepositoryAsync(_repo.Root, Ct);
+
+        Assert.Equal(OverlapLevel.SameFile, LevelOf(added));
+    }
+
+    [Fact]
+    public async Task Add_SameFileSameOrAdjacentLines_IsSameRegion()
+    {
+        var (a, b) = await AddBigFileWorktreesAsync();
+        _repo.Write("big.txt", BigFile(5), a);
+        _repo.Write("big.txt", BigFile(6), b);
+        var service = await StartAsync();
+
+        var added = await service.AddRepositoryAsync(_repo.Root, Ct);
+
+        Assert.Equal(OverlapLevel.SameRegion, LevelOf(added));
+    }
+
+    [Fact]
+    public async Task Add_CommittedAndUncommittedChanges_AreComparedTogether()
+    {
+        var (a, b) = await AddBigFileWorktreesAsync();
+        _repo.Write("big.txt", BigFile(10), a);
+        await _repo.CommitAllAsync("a edits line 10", a);
+        _repo.Write("big.txt", BigFile(10, 11), b);
+        var service = await StartAsync();
+
+        var added = await service.AddRepositoryAsync(_repo.Root, Ct);
+
+        Assert.Equal(OverlapLevel.SameRegion, LevelOf(added));
+    }
+
+    [Fact]
+    public async Task Add_NewFileCreatedInTwoWorktrees_IsSameRegion()
+    {
+        var a = await _repo.AddWorktreeAsync("a", "feat/a");
+        var b = await _repo.AddWorktreeAsync("b", "feat/b");
+        _repo.Write("new.txt", "one\n", a);
+        _repo.Write("new.txt", "two\ntwo\n", b);
+        var service = await StartAsync();
+
+        var added = await service.AddRepositoryAsync(_repo.Root, Ct);
+
+        Assert.Equal(OverlapLevel.SameRegion, added.Overlaps.Single(o => o.Path == "new.txt").Level);
+    }
+
+    [Fact]
+    public async Task Add_WorktreesForkedFromDifferentCommits_AreUnknown()
+    {
+        var (a, _) = await AddBigFileWorktreesAsync();
+        // main moves on, then c forks from the newer commit: a and c have different fork points, so their line numbers do not compare
+        _repo.Write("other.txt", "x\n");
+        await _repo.CommitAllAsync("main moves on");
+        var c = await _repo.AddWorktreeAsync("c", "feat/c");
+        _repo.Write("big.txt", BigFile(2), a);
+        _repo.Write("big.txt", BigFile(20), c);
+        var service = await StartAsync();
+
+        var added = await service.AddRepositoryAsync(_repo.Root, Ct);
+
+        Assert.Equal(OverlapLevel.Unknown, LevelOf(added));
+    }
+
+    [Fact]
+    public async Task Overlap_LevelFollowsTheEdits()
+    {
+        var (a, b) = await AddBigFileWorktreesAsync();
+        _repo.Write("big.txt", BigFile(2), a);
+        _repo.Write("big.txt", BigFile(20), b);
+        // Polling is set very long to make sure the file watcher triggers this
+        var service = await StartAsync(TimeSpan.FromMinutes(10));
+        var added = await service.AddRepositoryAsync(_repo.Root, Ct);
+        Assert.Equal(OverlapLevel.SameFile, LevelOf(added));
+        var events = await CollectAsync(service);
+
+        _repo.Write("big.txt", BigFile(20), a);
+
+        var update = await WaitForAsync<RepositoryUpdated>(events, u => LevelOf(u.Repository) == OverlapLevel.SameRegion);
+        Assert.Equal(OverlapLevel.SameRegion, LevelOf(update.Repository));
+    }
+
     [Fact]
     public async Task Add_BaseBranchWithoutUpstream_HasNoBaseRemote()
     {

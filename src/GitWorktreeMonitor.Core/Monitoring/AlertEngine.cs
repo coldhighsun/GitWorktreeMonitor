@@ -31,8 +31,10 @@ public sealed class AlertEngine
 
         if (previous is not null)
         {
-            var known = previous.Overlaps.Select(OverlapKey).ToHashSet();
-            var added = current.Overlaps.Where(o => !known.Contains(OverlapKey(o))).ToList();
+            // Two worktrees editing different parts of one file are shown but not announced; an overlap that
+            // later reaches the same lines counts as new, because only then does it deserve a notification
+            var known = previous.Overlaps.Where(IsAlertable).Select(OverlapKey).ToHashSet();
+            var added = current.Overlaps.Where(o => IsAlertable(o) && !known.Contains(OverlapKey(o))).ToList();
             Alert OverlapAlert(Overlap first, UiText body) => new(
                 $"overlap:{current.Id}:{OverlapKey(first)}", AlertKind.NewOverlap, current.Id, null,
                 current.Name, body, now);
@@ -48,8 +50,8 @@ public sealed class AlertEngine
                 foreach (var overlap in added)
                 {
                     var names = overlap.WorktreeIds.Where(worktrees.ContainsKey).Select(id => Label(worktrees[id])).ToList();
-                    alerts.Add(OverlapAlert(overlap,
-                        UiText.Of(TextCodes.AlertOverlap, ("path", overlap.Path)) with { Items = names }));
+                    var code = overlap.Level == OverlapLevel.SameRegion ? TextCodes.AlertRegionOverlap : TextCodes.AlertOverlap;
+                    alerts.Add(OverlapAlert(overlap, UiText.Of(code, ("path", overlap.Path)) with { Items = names }));
                 }
             }
         }
@@ -80,6 +82,13 @@ public sealed class AlertEngine
 
         return alerts;
     }
+
+    /// <summary>
+    /// Whether an overlap is worth a notification: everything except a file whose changed lines are known not to touch.
+    /// </summary>
+    /// <param name="overlap">The overlap.</param>
+    /// <returns>False only for <see cref="OverlapLevel.SameFile"/>.</returns>
+    private static bool IsAlertable(Overlap overlap) => overlap.Level != OverlapLevel.SameFile;
 
     private static string OverlapKey(Overlap overlap) => $"{overlap.Path}:{string.Join(',', overlap.WorktreeIds)}";
 

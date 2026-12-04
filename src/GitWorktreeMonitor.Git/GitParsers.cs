@@ -15,11 +15,27 @@ public sealed record StatusResult(string? Branch, string? HeadSha, IReadOnlyList
 /// <summary>Added and removed line counts of one file.</summary>
 public sealed record LineStat(int Added, int Removed, bool IsBinary);
 
+/// <summary>
+/// A run of lines of the old file, inclusive at both ends. An insertion is an empty run: it starts on the line
+/// after the insertion point and ends on the line before it, so <c>End == Start - 1</c>.
+/// </summary>
+/// <param name="Start">First affected line.</param>
+/// <param name="End">Last affected line.</param>
+public sealed record LineRange(int Start, int End)
+{
+    /// <summary>The whole file, for a file that has no old version to compare with.</summary>
+    public static LineRange Everything { get; } = new(1, int.MaxValue);
+
+    /// <summary>Whether the runs share a line or lie directly next to each other, which git also cannot merge on its own.</summary>
+    public bool Touches(LineRange other) =>
+        (long)Start <= (long)other.End + 1 && (long)other.Start <= (long)End + 1;
+}
+
 /// <summary>A commit in the commit graph.</summary>
 public sealed record CommitNode(string Sha, IReadOnlyList<string> Parents, string Subject, DateTimeOffset Time);
 
 /// <summary>Parsers for git's machine-readable (<c>-z</c>) output.</summary>
-public static class GitParsers
+public static partial class GitParsers
 {
     /// <summary>Parses <c>worktree list --porcelain -z</c>.</summary>
     public static IReadOnlyList<WorktreeEntry> ParseWorktreeList(string output)
@@ -189,6 +205,34 @@ public static class GitParsers
 
         return result;
     }
+
+    /// <summary>
+    /// Reads the changed runs of the old file from the <c>@@ -a,b +c,d @@</c> headers of a diff made with <c>-U0</c>.
+    /// </summary>
+    /// <param name="output">Diff text of a single file.</param>
+    /// <returns>The runs in file order; empty when there is no hunk.</returns>
+    public static IReadOnlyList<LineRange> ParseOldRanges(string output)
+    {
+        var result = new List<LineRange>();
+        foreach (var line in output.Split('\n'))
+        {
+            var match = OldRangeHeader().Match(line);
+            if (!match.Success)
+            {
+                continue;
+            }
+
+            var start = int.Parse(match.Groups[1].Value);
+            var count = match.Groups[2].Success ? int.Parse(match.Groups[2].Value) : 1;
+            // "-n,0" means lines were inserted after line n
+            result.Add(count == 0 ? new LineRange(start + 1, start) : new LineRange(start, start + count - 1));
+        }
+
+        return result;
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^@@ -(\d+)(?:,(\d+))? \+")]
+    private static partial System.Text.RegularExpressions.Regex OldRangeHeader();
 
     /// <summary>Parses <c>diff --name-status -z</c>.</summary>
     public static IReadOnlyList<StatusEntry> ParseNameStatus(string output)
