@@ -23,7 +23,7 @@ export const addRepository = path => request('/api/repos', 'POST', { path });
 export const removeRepository = repo => request(`/api/repos/${id(repo)}`, 'DELETE');
 export const setWorktreeBase = (worktree, baseBranch) => request(`/api/worktrees/${id(worktree)}`, 'PATCH', { baseBranch });
 export const setBaseBranch = (repo, baseBranch) => request(`/api/repos/${id(repo)}`, 'PATCH', { baseBranch });
-export const getTimeline = repo => request(`/api/repos/${id(repo)}/timeline?limit=300`);
+export const getTimeline = (repo, limit = 300) => request(`/api/repos/${id(repo)}/timeline?limit=${limit}`);
 export const getDiff = (worktree, path, scope) =>
   request(`/api/worktrees/${id(worktree)}/diff?${new URLSearchParams({ path, scope })}`);
 export const getVersion = () => request('/api/version');

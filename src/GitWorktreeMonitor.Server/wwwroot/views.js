@@ -1,5 +1,6 @@
 import { baseOf, el, shortSha, timeAgo, worktreeLabel } from './dom.js';
 import { formatText, locale, t } from './i18n.js';
+import { filterEntries, groupByDay, nextLimit } from './timeline.js';
 
 // How closely one worktree touches the others in an overlap; older servers sent only the level of the whole group
 export const levelFor = (overlap, worktreeId) => overlap.levels?.[worktreeId] ?? overlap.level;
@@ -251,7 +252,8 @@ export function renderTimeline(container, state, actions) {
     return;
   }
 
-  container.replaceChildren(...state.timeline.map(entry => {
+  const shown = filterEntries(state.timeline, state.timelineFilter);
+  const entryRow = entry => {
     const detail = entry.text ? formatText(entry.text) : entry.detail;
     return el('li', {}, el('button', { type: 'button', onclick: () => actions.openEntry(entry) },
       el('span', { class: 'entry-head' },
@@ -260,5 +262,17 @@ export function renderTimeline(container, state, actions) {
         el('span', { class: 'branch' }, actions.entryLabel(entry))),
       el('span', {}, el('span', { class: `activity ${entry.kind}` }, t(`activity.kind.${entry.kind}`)), ' ', entry.path ?? ''),
       detail && el('span', { class: 'muted' }, detail)));
-  }));
+  };
+  const dayTitle = group => group.when === 'date'
+    ? new Date(group.time).toLocaleDateString(locale(), { year: 'numeric', month: 'short', day: 'numeric' })
+    : t(`ui.${group.when}`);
+
+  // Entries beyond the ones loaded may still match, so offer to fetch more even when nothing matches yet
+  const more = nextLimit(state.timelineLimit) !== null && state.timeline.length >= state.timelineLimit
+    && el('li', { class: 'more' }, el('button', { type: 'button', onclick: () => actions.loadMoreTimeline() }, t('ui.timelineMore')));
+  container.replaceChildren(...[
+    shown.length === 0 && el('li', { class: 'muted' }, t('ui.timelineNoMatch')),
+    ...groupByDay(shown).flatMap(group => [el('li', { class: 'day' }, dayTitle(group)), ...group.entries.map(entryRow)]),
+    more,
+  ].filter(Boolean));
 }

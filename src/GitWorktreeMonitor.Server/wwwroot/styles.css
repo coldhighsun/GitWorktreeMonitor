@@ -196,6 +196,12 @@ dialog form { text-align: right; }
 .unrelated { grid-column: 1 / -1; contain: inline-size; margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .unrelated p { flex-basis: 100%; margin: 0; }
 
+.timeline-tools { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.timeline-tools input[type="search"], .timeline-tools select { width: 100%; }
+.groups { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; }
+.timeline li.day { position: sticky; top: -12px; z-index: 1; background: var(--panel); border-top: 0; padding: 6px 4px 2px; font-size: 11px; font-weight: 600; color: var(--muted); }
+.timeline li.more { border-top: 0; padding-top: 8px; }
+.timeline li.more button { align-items: center; border-color: var(--border); }
 .timeline li + li { border-top: 1px solid var(--border); }
 .timeline li button { display: flex; flex-direction: column; align-items: flex-start; width: 100%; text-align: left; border-color: transparent; border-radius: 4px; padding: 5px 4px; overflow-wrap: anywhere; }
 .timeline li button:hover { border-color: var(--accent); }

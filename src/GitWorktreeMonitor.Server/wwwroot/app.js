@@ -5,6 +5,7 @@ import { formatText, setLanguage, t, translatePage } from './i18n.js';
 import * as notify from './notify.js';
 import { setUpFilesResizer, setUpTimelineResizer } from './resize.js';
 import { renderRuler } from './ruler.js';
+import { GROUPS, MAX, PAGE, nextLimit } from './timeline.js';
 import { setUpSidebarToggle, setUpTimelineToggle } from './sidebar.js';
 import { renderCards, renderFiles, renderSidebar, renderTimeline } from './views.js';
 
@@ -25,6 +26,10 @@ const state = {
   path: null,
   timeline: [],
   timelineRepo: null,
+  // How many entries were asked for; grows when the user loads earlier ones
+  timelineLimit: PAGE,
+  // What the timeline shows; the groups are remembered, the worktree and the text start over with each repository
+  timelineFilter: { worktreeId: '', query: '', groups: loadGroups() },
   diffKey: null,
   diffTarget: null,
 };
@@ -47,6 +52,18 @@ function showError(selector) {
   const error = errors.get(selector);
   $(selector).hidden = !error;
   $(selector).textContent = error ? errorText(error) : '';
+}
+
+// The groups of activity the user switched on, all of them at first
+function loadGroups() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('gwm.timelineGroups'));
+    if (Array.isArray(saved)) return new Set(saved.filter(group => GROUPS.includes(group)));
+  } catch {
+    // A damaged value is the same as none
+  }
+
+  return new Set(GROUPS);
 }
 
 const currentRepo = () => state.repos.find(r => r.id === state.repoId);
@@ -111,6 +128,21 @@ const actions = {
     if (entry.path && !worktree.uncommitted.some(f => f.path === entry.path)
         && worktree.sinceBase.some(f => f.path === entry.path)) state.scope = 'base';
     render();
+  },
+  async loadMoreTimeline() {
+    const limit = nextLimit(state.timelineLimit);
+    const repo = state.repoId;
+    if (limit === null || !repo) return;
+    try {
+      const entries = await api.getTimeline(repo, limit);
+      if (state.repoId !== repo) return;
+      state.timelineLimit = limit;
+      mergeTimeline(entries);
+      showTimelineTools();
+      renderTimeline($('#timeline'), state, actions);
+    } catch {
+      // The button stays, so it can be tried again
+    }
   },
   entryLabel(entry) {
     const worktree = currentRepo()?.worktrees.find(w => w.id === entry.worktreeId);
@@ -189,13 +221,35 @@ function showBaseRemote(repo) {
   node.textContent = t(remote.behind > 0 ? 'ui.baseRemoteStale' : 'ui.baseRemote', params);
 }
 
+// Brings the controls above the timeline in line with the filter; the choice of worktree lists the ones with entries
+function showTimelineTools() {
+  const filter = state.timelineFilter;
+  const query = $('#timeline-query');
+  if (document.activeElement !== query) query.value = filter.query;
+  for (const box of document.querySelectorAll('#timeline-groups [data-group]')) {
+    box.checked = filter.groups.has(box.dataset.group);
+  }
+
+  const labels = new Map();
+  for (const entry of state.timeline) {
+    if (!labels.has(entry.worktreeId)) labels.set(entry.worktreeId, actions.entryLabel(entry));
+  }
+
+  const select = $('#timeline-worktree');
+  const options = [new Option(t('ui.allWorktrees'), ''), ...[...labels].map(([id, label]) => new Option(label, id))];
+  // A worktree that has no entry any more cannot stay chosen
+  if (filter.worktreeId !== '' && !labels.has(filter.worktreeId)) filter.worktreeId = '';
+  select.replaceChildren(...options);
+  select.value = filter.worktreeId;
+}
+
 function mergeTimeline(entries) {
   const byId = new Map(state.timeline.map(e => [e.id, e]));
   for (const entry of entries) {
     const old = byId.get(entry.id);
     if (!old || new Date(entry.time) >= new Date(old.time)) byId.set(entry.id, entry);
   }
-  state.timeline = [...byId.values()].sort((a, b) => new Date(b.time) - new Date(a.time)).slice(0, 300);
+  state.timeline = [...byId.values()].sort((a, b) => new Date(b.time) - new Date(a.time)).slice(0, state.timelineLimit);
 }
 
 async function loadTimeline() {
@@ -203,11 +257,16 @@ async function loadTimeline() {
   const repo = state.repoId;
   state.timelineRepo = repo;
   state.timeline = [];
+  state.timelineLimit = PAGE;
+  state.timelineFilter.worktreeId = '';
+  state.timelineFilter.query = '';
+  showTimelineTools();
   if (!currentRepo()) return;
   try {
     const entries = await api.getTimeline(repo);
     if (state.repoId !== repo) return;
     mergeTimeline(entries);
+    showTimelineTools();
     renderTimeline($('#timeline'), state, actions);
   } catch {
     state.timelineRepo = null;
@@ -379,6 +438,23 @@ function setUpControls() {
     });
   }
 
+  const refilter = () => renderTimeline($('#timeline'), state, actions);
+  $('#timeline-query').addEventListener('input', event => {
+    state.timelineFilter.query = event.target.value;
+    refilter();
+  });
+  $('#timeline-worktree').addEventListener('change', event => {
+    state.timelineFilter.worktreeId = event.target.value;
+    refilter();
+  });
+  $('#timeline-groups').addEventListener('change', event => {
+    const { group } = event.target.dataset;
+    if (!group) return;
+    state.timelineFilter.groups[event.target.checked ? 'add' : 'delete'](group);
+    localStorage.setItem('gwm.timelineGroups', JSON.stringify([...state.timelineFilter.groups]));
+    refilter();
+  });
+
   $('#mute-repo').addEventListener('change', event => {
     if (state.repoId) notify.setRepoMuted(state.repoId, event.target.checked);
   });
@@ -480,6 +556,7 @@ api.connectEvents({
   activity(event) {
     if (event.entry.repositoryId !== state.timelineRepo) return;
     mergeTimeline([event.entry]);
+    showTimelineTools();
     renderTimeline($('#timeline'), state, actions);
   },
   alert(event) {

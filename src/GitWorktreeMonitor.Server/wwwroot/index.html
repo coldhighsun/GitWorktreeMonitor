@@ -99,6 +99,15 @@
         <h2 data-i18n="ui.timeline"></h2>
         <button type="button" id="timeline-toggle" class="sidebar-toggle" aria-expanded="true" data-i18n-title="ui.hideTimeline">»</button>
       </div>
+      <div class="timeline-tools">
+        <input id="timeline-query" type="search" data-i18n-placeholder="ui.timelineSearch" autocomplete="off" spellcheck="false">
+        <select id="timeline-worktree" data-i18n-title="ui.timelineWorktree"></select>
+        <div id="timeline-groups" class="groups">
+          <label class="check"><input type="checkbox" data-group="files"><span data-i18n="ui.timelineGroup.files"></span></label>
+          <label class="check"><input type="checkbox" data-group="commits"><span data-i18n="ui.timelineGroup.commits"></span></label>
+          <label class="check"><input type="checkbox" data-group="structure"><span data-i18n="ui.timelineGroup.structure"></span></label>
+        </div>
+      </div>
       <ol id="timeline"></ol>
     </aside>
   </div>
