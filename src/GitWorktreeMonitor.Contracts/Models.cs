@@ -80,12 +80,18 @@ public enum CleanupHint
 /// Only read for branches that are not ahead of the base branch.
 /// </param>
 /// <param name="Cleanup">Why it may be removed; null when it should be kept.</param>
+/// <param name="BaseBranch">
+/// The base branch its comparisons use; null on a repository without a base branch.
+/// It is the repository base branch unless <paramref name="BaseOverride"/> is usable.
+/// </param>
+/// <param name="BaseOverride">The base branch chosen for this worktree alone; null when it follows the repository.</param>
 public sealed record WorktreeSnapshot(
     string Id, string Path, string Name, string? Branch, string? HeadSha, bool IsMain, bool IsMissing,
     int? Ahead, int? Behind, CommitInfo? Head,
     IReadOnlyList<FileChange> Uncommitted, IReadOnlyList<FileChange> SinceBase,
     int OmittedFiles, DateTimeOffset? LastActivity, bool IsActive, UiText? Error, RemoteSync? Remote = null,
-    bool IsLocked = false, bool BranchAdvanced = false, CleanupHint? Cleanup = null);
+    bool IsLocked = false, bool BranchAdvanced = false, CleanupHint? Cleanup = null,
+    string? BaseBranch = null, string? BaseOverride = null);
 
 /// <summary>How closely the changes of several worktrees to one file touch each other.</summary>
 public enum OverlapLevel

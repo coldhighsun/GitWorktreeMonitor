@@ -163,7 +163,15 @@ export function renderRuler(container, repo, selectedId, onSelect) {
     ];
   };
 
+  // The ruler is drawn against the base branch of the repository; say so for worktrees that are compared with another one
+  const ownBases = lane => lane.worktreeIds
+    .map(id => byId.get(id))
+    .filter(w => w?.baseOverride && w.baseOverride === w.baseBranch)
+    .map(w => el('span', { class: 'muted', title: t('ui.ownBaseRuler', { base: repo.baseBranch }) },
+      t('ui.ownBase', { base: w.baseOverride })));
+
   const laneStatus = lane => [
+    ownBases(lane),
     lane.relation && el('span', { class: `relation ${lane.relation}` },
       t(`ui.relation.${lane.relation}`, { base: repo.baseBranch })),
     lane.ahead > 0 && el('span', { class: 'plus' }, `↑${lane.ahead}`),

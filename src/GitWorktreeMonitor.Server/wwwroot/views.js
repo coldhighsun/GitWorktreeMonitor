@@ -1,4 +1,4 @@
-import { el, shortSha, timeAgo, worktreeLabel } from './dom.js';
+import { baseOf, el, shortSha, timeAgo, worktreeLabel } from './dom.js';
 import { formatText, locale, t } from './i18n.js';
 
 // How closely one worktree touches the others in an overlap; older servers sent only the level of the whole group
@@ -107,7 +107,13 @@ function copyButton(text) {
   return button;
 }
 
-const cleanupLabel =(repo, worktree) => t(`ui.cleanup.${worktree.cleanup}`, { base: repo.baseBranch });
+const cleanupLabel = (repo, worktree) => t(`ui.cleanup.${worktree.cleanup}`, { base: baseOf(repo, worktree) });
+
+// Marks a worktree that is compared with a branch of its own; red when that branch is gone and the repository's is used instead
+const ownBaseBadge = (repo, worktree) => worktree.baseOverride && (worktree.baseOverride === worktree.baseBranch
+  ? el('span', { class: 'badge', title: t('ui.ownBaseHint') }, t('ui.ownBase', { base: worktree.baseOverride }))
+  : el('span', { class: 'badge bad', title: t('ui.ownBaseMissing', { name: worktree.baseOverride, base: repo.baseBranch }) },
+    t('ui.ownBase', { base: worktree.baseOverride })));
 
 export function renderSidebar(container, state, actions) {
   container.replaceChildren(...state.repos.map(repo =>
@@ -146,6 +152,7 @@ export function renderCards(container, state, actions) {
         w.isActive && el('span', { class: 'dot', title: t('ui.active') }),
         el('span', { class: 'branch' }, worktreeLabel(w)),
         w.isMain && el('span', { class: 'badge' }, t('ui.mainWorktree')),
+        ownBaseBadge(repo, w),
         w.cleanup && el('span', { class: 'badge', title: t('ui.cleanup.hint') }, cleanupLabel(repo, w))),
       el('span', { class: 'muted' }, `${w.name} · ${shortSha(w.headSha) || t('ui.noCommitYet')}`),
       w.isMissing && el('span', { class: 'error' }, t('ui.missing')),
@@ -153,8 +160,8 @@ export function renderCards(container, state, actions) {
       !w.isMissing && !w.error && [
         el('span', {}, t('ui.uncommittedFiles', { count: files.length }), ' ',
           lineCounts(sum(files, 'added'), sum(files, 'removed'))),
-        repo.baseBranch && w.ahead !== null && el('span', {},
-          t('ui.sinceBase', { base: repo.baseBranch, ahead: w.ahead, behind: w.behind, count: visibleFiles(w.sinceBase, state.hideUnchanged).length })),
+        baseOf(repo, w) && w.ahead !== null && el('span', {},
+          t('ui.sinceBase', { base: baseOf(repo, w), ahead: w.ahead, behind: w.behind, count: visibleFiles(w.sinceBase, state.hideUnchanged).length })),
         w.remote && el('span', { class: w.remote.behind > 0 ? 'warn' : 'muted', title: t('ui.remoteHint') },
           t('ui.remoteSync', w.remote)),
         w.omittedFiles > 0 && el('span', { class: 'warn' }, t('ui.omittedFiles', { count: w.omittedFiles })),
@@ -173,7 +180,7 @@ export function renderFiles(container, state, actions) {
     return;
   }
 
-  const hasBase = repo.baseBranch !== null && worktree.ahead !== null;
+  const hasBase = baseOf(repo, worktree) != null && worktree.ahead !== null;
   const scope = actions.currentScope();
   const allFiles = scope === 'base' ? worktree.sinceBase : worktree.uncommitted;
   const files = visibleFiles(allFiles, state.hideUnchanged);
@@ -212,7 +219,7 @@ export function renderFiles(container, state, actions) {
       el('strong', {}, worktreeLabel(worktree)),
       el('div', { class: 'segmented' },
         scopeButton('uncommitted', t('ui.uncommitted')),
-        hasBase && scopeButton('base', t('ui.relativeToBase', { base: repo.baseBranch })))),
+        hasBase && scopeButton('base', t('ui.relativeToBase', { base: baseOf(repo, worktree) })))),
     worktree.cleanup && el('div', { class: 'cleanup' },
       el('span', { class: 'warn' }, cleanupLabel(repo, worktree)),
       copyButton(cleanupCommands(repo, worktree).join('\n'))),

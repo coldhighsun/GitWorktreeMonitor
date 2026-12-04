@@ -16,6 +16,11 @@ public interface IMonitorService
     /// <summary>Sets the base branch; null means auto-detect.</summary>
     Task<RepositorySnapshot?> SetBaseBranchAsync(string repositoryId, string? baseBranch, CancellationToken ct = default);
 
+    /// <summary>Sets the base branch of one worktree; null makes it follow the repository again.</summary>
+    /// <returns>The snapshot of the repository holding the worktree, or null when no repository has it.</returns>
+    /// <exception cref="MonitorException">The branch does not exist.</exception>
+    Task<RepositorySnapshot?> SetWorktreeBaseAsync(string worktreeId, string? baseBranch, CancellationToken ct = default);
+
     /// <summary>Reads the settings.</summary>
     MonitorSettings GetSettings();
 

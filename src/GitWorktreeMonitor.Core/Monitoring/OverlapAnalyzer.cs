@@ -87,10 +87,15 @@ public sealed class OverlapAnalyzer(RepositoryReader reader)
     /// <param name="baseBranch">The effective base branch; null when there is none.</param>
     /// <param name="baseCommit">Current commit of the base branch, part of the cache key because it moves the fork points.</param>
     /// <param name="ct">Cancellation token.</param>
+    /// <param name="worktreeBases">
+    /// The base branch and its commit for worktrees that do not use the repository's; the others use <paramref name="baseBranch"/>.
+    /// Worktrees forked from different bases rarely share a fork point, which makes their overlap <see cref="OverlapLevel.Unknown"/>.
+    /// </param>
     /// <returns>The overlaps in the same order, with their level filled in.</returns>
     public async Task<IReadOnlyList<Overlap>> AnalyzeAsync(
         IReadOnlyList<Overlap> overlaps, IReadOnlyList<WorktreeSnapshot> worktrees,
-        string? baseBranch, string? baseCommit, CancellationToken ct)
+        string? baseBranch, string? baseCommit, CancellationToken ct,
+        IReadOnlyDictionary<string, (string? Branch, string? Commit)>? worktreeBases = null)
     {
         if (overlaps.Count == 0 || baseBranch is null)
         {
@@ -112,8 +117,10 @@ public sealed class OverlapAnalyzer(RepositoryReader reader)
             var regions = new List<ChangedRegions?>();
             foreach (var id in overlap.WorktreeIds)
             {
+                var (branch, commit) = worktreeBases is not null && worktreeBases.TryGetValue(id, out var own)
+                    && own.Branch is not null ? own : (baseBranch, baseCommit);
                 regions.Add(byId.TryGetValue(id, out var worktree)
-                    ? await RegionsOfAsync(worktree, overlap.Path, baseBranch, baseCommit, used, ct)
+                    ? await RegionsOfAsync(worktree, overlap.Path, branch!, commit, used, ct)
                     : null);
             }
 
@@ -173,7 +180,7 @@ public sealed class OverlapAnalyzer(RepositoryReader reader)
             return null;
         }
 
-        var key = $"{worktree.Id}|{path}|{worktree.HeadSha}|{baseCommit}|{uncommitted?.Fingerprint}|{sinceBase?.Fingerprint}";
+        var key = $"{worktree.Id}|{path}|{worktree.HeadSha}|{baseBranch}|{baseCommit}|{uncommitted?.Fingerprint}|{sinceBase?.Fingerprint}";
         if (_cache.TryGetValue(key, out var cached))
         {
             used[key] = cached;

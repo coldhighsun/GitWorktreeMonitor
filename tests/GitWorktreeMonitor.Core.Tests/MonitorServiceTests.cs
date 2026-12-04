@@ -464,6 +464,114 @@ public sealed class MonitorServiceTests : IAsyncLifetime
         Assert.Null(await service.SetBaseBranchAsync("unknown", null, Ct));
     }
 
+    // A dev branch two commits ahead of main, a worktree on it, and a worktree "feat/a" forked from main
+    private async Task<(string DevPath, string FeaturePath)> AddDevAndFeatureAsync()
+    {
+        var feature = await _repo.AddWorktreeAsync("a", "feat/a");
+        var dev = await _repo.AddWorktreeAsync("d", "dev");
+        _repo.Write("dev1.txt", "1\n", dev);
+        await _repo.CommitAllAsync("dev 1", dev);
+        _repo.Write("dev2.txt", "2\n", dev);
+        await _repo.CommitAllAsync("dev 2", dev);
+        return (dev, feature);
+    }
+
+    private static WorktreeSnapshot WorktreeOn(RepositorySnapshot repository, string branch) =>
+        repository.Worktrees.Single(w => w.Branch == branch);
+
+    [Fact]
+    public async Task SetWorktreeBase_OtherBranch_ComparesOnlyThatWorktreeAgainstIt()
+    {
+        await AddDevAndFeatureAsync();
+        var service = await StartAsync();
+        var repository = await service.AddRepositoryAsync(_repo.Root, Ct);
+        var feature = WorktreeOn(repository, "feat/a");
+        Assert.Equal(0, feature.Behind);
+
+        var updated = await service.SetWorktreeBaseAsync(feature.Id, "dev", Ct);
+
+        var changed = WorktreeOn(updated!, "feat/a");
+        Assert.Equal("dev", changed.BaseBranch);
+        Assert.Equal("dev", changed.BaseOverride);
+        Assert.Equal(2, changed.Behind);
+        // The others and the repository keep following the base branch of the repository
+        Assert.Equal("main", updated!.BaseBranch);
+        var main = WorktreeOn(updated, "main");
+        Assert.Equal("main", main.BaseBranch);
+        Assert.Null(main.BaseOverride);
+    }
+
+    [Fact]
+    public async Task SetWorktreeBase_Cleared_FollowsTheRepositoryAgain()
+    {
+        await AddDevAndFeatureAsync();
+        var service = await StartAsync();
+        var repository = await service.AddRepositoryAsync(_repo.Root, Ct);
+        var feature = WorktreeOn(repository, "feat/a");
+        await service.SetWorktreeBaseAsync(feature.Id, "dev", Ct);
+
+        var updated = await service.SetWorktreeBaseAsync(feature.Id, null, Ct);
+
+        var changed = WorktreeOn(updated!, "feat/a");
+        Assert.Equal("main", changed.BaseBranch);
+        Assert.Null(changed.BaseOverride);
+        Assert.Equal(0, changed.Behind);
+    }
+
+    [Fact]
+    public async Task SetWorktreeBase_UnknownBranchOrWorktree_IsRejected()
+    {
+        var service = await StartAsync();
+        var repository = await service.AddRepositoryAsync(_repo.Root, Ct);
+
+        await Assert.ThrowsAsync<MonitorException>(() => service.SetWorktreeBaseAsync(repository.Worktrees[0].Id, "nope", Ct));
+        Assert.Null(await service.SetWorktreeBaseAsync("unknown", "main", Ct));
+    }
+
+    [Fact]
+    public async Task SetWorktreeBase_IsStoredAndFallsBackWhenTheBranchIsGone()
+    {
+        await AddDevAndFeatureAsync();
+        await _repo.GitAsync(_repo.Root, "branch", "tmp");
+        var service = await StartAsync();
+        var repository = await service.AddRepositoryAsync(_repo.Root, Ct);
+        var feature = WorktreeOn(repository, "feat/a");
+        await service.SetWorktreeBaseAsync(feature.Id, "tmp", Ct);
+        await service.StopAsync(CancellationToken.None);
+
+        var restarted = await StartAsync();
+        Assert.Equal("tmp", WorktreeOn(restarted.GetRepositories().Single(), "feat/a").BaseOverride);
+        await restarted.StopAsync(CancellationToken.None);
+        await _repo.GitAsync(_repo.Root, "branch", "-D", "tmp");
+
+        var again = await StartAsync();
+
+        // The choice is kept, so it works again if the branch comes back, but the comparison uses the repository's base meanwhile
+        var fallback = WorktreeOn(again.GetRepositories().Single(), "feat/a");
+        Assert.Equal("tmp", fallback.BaseOverride);
+        Assert.Equal("main", fallback.BaseBranch);
+    }
+
+    [Fact]
+    public async Task SetWorktreeBase_DifferentForkPoints_MakeAnOverlapUnknown()
+    {
+        var (dev, feature) = await AddDevAndFeatureAsync();
+        // "side" sits on a commit of the feature branch, so measured from it the feature forked later than from main
+        _repo.Write("f1.txt", "1\n", feature);
+        await _repo.CommitAllAsync("feature 1", feature);
+        await _repo.GitAsync(_repo.Root, "branch", "side", "feat/a");
+        _repo.Write("shared.txt", "a\nb\nc\n", feature);
+        _repo.Write("shared.txt", "x\ny\nz\n", dev);
+        var service = await StartAsync();
+        var repository = await service.AddRepositoryAsync(_repo.Root, Ct);
+        Assert.Equal(OverlapLevel.SameRegion, repository.Overlaps.Single(o => o.Path == "shared.txt").Level);
+
+        var updated = await service.SetWorktreeBaseAsync(WorktreeOn(repository, "feat/a").Id, "side", Ct);
+
+        // Different fork points: the lines cannot be compared any more, so a conflict cannot be ruled out
+        Assert.Equal(OverlapLevel.Unknown, updated!.Overlaps.Single(o => o.Path == "shared.txt").Level);
+    }
+
     [Fact]
     public async Task Settings_ValidatedAndPersisted()
     {

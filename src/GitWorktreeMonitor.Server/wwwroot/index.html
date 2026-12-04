@@ -40,6 +40,14 @@
         <p id="repo-error" class="error" hidden></p>
       </form>
 
+      <form id="worktree-base" class="stack" hidden>
+        <label for="worktree-base-input" data-i18n="ui.worktreeBase"></label>
+        <input id="worktree-base-input" type="text" autocomplete="off" spellcheck="false">
+        <p id="worktree-base-note" class="warn" hidden></p>
+        <button type="submit" data-i18n="ui.apply"></button>
+        <p id="worktree-base-error" class="error" hidden></p>
+      </form>
+
       <section class="stack">
         <label for="idle-minutes" data-i18n="ui.idleMinutes"></label>
         <input id="idle-minutes" type="number" min="1" max="240">

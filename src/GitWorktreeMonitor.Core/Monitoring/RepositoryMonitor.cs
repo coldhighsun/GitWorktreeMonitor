@@ -85,6 +85,38 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
         await RefreshAsync(null, ct);
     }
 
+    /// <summary>
+    /// Sets the base branch of one worktree, or lets it follow the repository again, and starts a new baseline.
+    /// Choices for worktrees that no longer exist are dropped on the way, so the stored list does not grow without bound.
+    /// </summary>
+    /// <param name="worktreeId">The worktree.</param>
+    /// <param name="baseBranch">The branch; null removes the choice.</param>
+    /// <param name="ct">Cancellation token.</param>
+    public async Task SetWorktreeBaseAsync(string worktreeId, string? baseBranch, CancellationToken ct)
+    {
+        await _refreshing.WaitAsync(ct);
+        try
+        {
+            var known = _snapshot.Worktrees.Select(w => w.Id).ToHashSet();
+            var bases = (Config.WorktreeBases ?? new Dictionary<string, string>())
+                .Where(pair => known.Contains(pair.Key) && pair.Key != worktreeId)
+                .ToDictionary();
+            if (baseBranch is not null)
+            {
+                bases[worktreeId] = baseBranch;
+            }
+
+            Config = Config with { WorktreeBases = bases.Count == 0 ? null : bases };
+            _baseline = null;
+        }
+        finally
+        {
+            _refreshing.Release();
+        }
+
+        await RefreshAsync(null, ct);
+    }
+
     /// <summary>Reads the repository again.</summary>
     /// <param name="only">Re-read only these worktrees; null means all.</param>
     public async Task RefreshAsync(IReadOnlySet<string>? only, CancellationToken ct)
@@ -153,12 +185,32 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
             ? []
             : _baseline.Worktrees.ToDictionary(w => w.Id);
 
+        // A worktree may have a base branch of its own; one that no longer resolves falls back to the repository's
+        var overrides = Config.WorktreeBases ?? new Dictionary<string, string>();
+        var ownBases = new Dictionary<string, (string Branch, string Commit)?>();
+        foreach (var name in overrides.Values.Distinct())
+        {
+            ownBases[name] = await reader.ResolveCommitAsync(root, name, ct) is { } commit ? (name, commit) : null;
+        }
+
+        var bases = new Dictionary<string, (string? Branch, string? Commit)>();
+        foreach (var entry in entries)
+        {
+            var id = PathIds.For(entry.Path);
+            bases[id] = overrides.TryGetValue(id, out var chosen) && ownBases[chosen] is { } found
+                ? found
+                : (baseBranch, baseCommit);
+        }
+
         var worktrees = await Task.WhenAll(entries.Select((entry, index) =>
         {
             var id = PathIds.For(entry.Path);
+            var own = bases[id];
+            var chosen = overrides.GetValueOrDefault(id);
             return !(only?.Contains(id) ?? true) && cached.TryGetValue(id, out var previous)
-                ? Task.FromResult(previous)
-                : reader.ReadWorktreeAsync(entry, index == 0 && !location.IsBare, baseBranch, paths, ct, baseCommit);
+                && previous.BaseBranch == own.Branch && previous.BaseOverride == chosen
+                    ? Task.FromResult(previous)
+                    : ReadOwnAsync(entry, index == 0 && !location.IsBare, own, chosen, paths, ct);
         }));
 
         await UpdateTopologyAsync(root, baseCommit, worktrees, ct);
@@ -176,10 +228,20 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
         }
 
         _rulerTopology = _topology;
-        var overlaps = await _overlapAnalyzer.AnalyzeAsync(ConflictDetector.Find(worktrees), worktrees, baseBranch, baseCommit, ct);
+        var overlaps = await _overlapAnalyzer.AnalyzeAsync(
+            ConflictDetector.Find(worktrees), worktrees, baseBranch, baseCommit, ct, bases);
         return new RepositorySnapshot(
             Config.Id, DisplayName(root), root, baseBranch,
             worktrees, overlaps, RulerBuilder.Build(_topology, worktrees, baseBranch), null, baseRemote);
+    }
+
+    /// <summary>Reads one worktree against its own base branch and notes which base that was.</summary>
+    private async Task<WorktreeSnapshot> ReadOwnAsync(
+        WorktreeEntry entry, bool isMain, (string? Branch, string? Commit) own, string? chosen,
+        IReadOnlyList<string> paths, CancellationToken ct)
+    {
+        var snapshot = await _context.Reader.ReadWorktreeAsync(entry, isMain, own.Branch, paths, ct, own.Commit);
+        return snapshot with { BaseBranch = own.Branch, BaseOverride = chosen };
     }
 
     /// <summary>
@@ -223,7 +285,7 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
             {
                 var last = _activity.TryGetValue(w.Id, out var seen) && !(w.LastActivity > seen) ? seen : w.LastActivity;
                 var active = w with { LastActivity = last, IsActive = now - last < _context.ActiveWindow };
-                return active with { Cleanup = CleanupAdvisor.Advise(active, next.BaseBranch) };
+                return active with { Cleanup = CleanupAdvisor.Advise(active, active.BaseBranch ?? next.BaseBranch) };
             }).ToList(),
         };
 

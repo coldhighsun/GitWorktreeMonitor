@@ -21,6 +21,7 @@ const id = encodeURIComponent;
 
 export const addRepository = path => request('/api/repos', 'POST', { path });
 export const removeRepository = repo => request(`/api/repos/${id(repo)}`, 'DELETE');
+export const setWorktreeBase = (worktree, baseBranch) => request(`/api/worktrees/${id(worktree)}`, 'PATCH', { baseBranch });
 export const setBaseBranch = (repo, baseBranch) => request(`/api/repos/${id(repo)}`, 'PATCH', { baseBranch });
 export const getTimeline = repo => request(`/api/repos/${id(repo)}/timeline?limit=300`);
 export const getDiff = (worktree, path, scope) =>

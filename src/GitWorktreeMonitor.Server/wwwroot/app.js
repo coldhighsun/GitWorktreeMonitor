@@ -1,5 +1,5 @@
 import * as api from './api.js';
-import { el, relativeTime, worktreeLabel } from './dom.js';
+import { baseOf, el, relativeTime, worktreeLabel } from './dom.js';
 import { renderDiff } from './diff.js';
 import { formatText, setLanguage, t, translatePage } from './i18n.js';
 import * as notify from './notify.js';
@@ -55,7 +55,7 @@ const currentWorktree = () => currentRepo()?.worktrees.find(w => w.id === state.
 // The "since base" view is unavailable without a base branch
 function currentScope() {
   const worktree = currentWorktree();
-  return state.scope === 'base' && currentRepo()?.baseBranch && worktree?.ahead !== null ? 'base' : 'uncommitted';
+  return state.scope === 'base' && baseOf(currentRepo(), worktree) && worktree?.ahead !== null ? 'base' : 'uncommitted';
 }
 
 const actions = {
@@ -143,6 +143,7 @@ function render() {
   const input = $('#base-branch');
   if (document.activeElement !== input) input.value = repo.baseBranch ?? '';
   showBaseRemote(repo);
+  showWorktreeBase(repo);
   $('#mute-repo').checked = notify.mutedRepos().has(repo.id);
   $('#repo-banner').hidden = !repo.error;
   $('#repo-banner').textContent = formatText(repo.error);
@@ -154,6 +155,26 @@ function render() {
   else renderCards($('#overview'), state, actions);
   renderFiles($('#files'), state, actions);
   updateDiff();
+}
+
+// The base branch of the selected worktree; empty means it follows the repository
+function showWorktreeBase(repo) {
+  const worktree = repo.worktrees.find(w => w.id === state.worktreeId);
+  const form = $('#worktree-base');
+  form.hidden = !worktree || !repo.baseBranch;
+  if (form.hidden) return;
+
+  const input = $('#worktree-base-input');
+  input.placeholder = t('ui.worktreeBasePlaceholder', { base: repo.baseBranch });
+  // Leave the field alone while it is being edited; switching to another worktree replaces its text
+  if (document.activeElement !== input || input.dataset.worktree !== worktree.id) {
+    input.value = worktree.baseOverride ?? '';
+  }
+
+  input.dataset.worktree = worktree.id;
+  const note = $('#worktree-base-note');
+  note.hidden = !worktree.baseOverride || worktree.baseOverride === worktree.baseBranch;
+  note.textContent = note.hidden ? '' : t('ui.ownBaseMissing', { name: worktree.baseOverride, base: repo.baseBranch });
 }
 
 // How the base branch compares with its remote; a warning when it is behind, because every "behind" number depends on it
@@ -209,7 +230,7 @@ async function updateDiff() {
 
   // Request again only when the file content, scope or base changed
   const target = [worktree.id, scope, file.path].join('\n');
-  const key = [target, file.fingerprint, currentRepo().baseBranch, worktree.headSha].join('\n');
+  const key = [target, file.fingerprint, baseOf(currentRepo(), worktree), worktree.headSha].join('\n');
   if (key === state.diffKey) return;
   state.diffKey = key;
   const container = $('#diff');
@@ -328,6 +349,17 @@ function setUpControls() {
       $('#base-branch').blur();
       upsert(repo);
       state.timelineRepo = null;
+      render();
+    });
+  });
+
+  $('#worktree-base').addEventListener('submit', event => {
+    event.preventDefault();
+    submitBusy($('#worktree-base'), 'ui.apply', 'ui.applying', '#worktree-base-error', async () => {
+      const repo = await api.setWorktreeBase(state.worktreeId, $('#worktree-base-input').value.trim() || null);
+      $('#worktree-base-input').blur();
+      upsert(repo);
+      state.diffKey = null;
       render();
     });
   });

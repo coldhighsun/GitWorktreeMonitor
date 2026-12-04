@@ -19,4 +19,6 @@ public sealed record MonitorSettings(
 /// <param name="Id">Repository identifier.</param>
 /// <param name="Path">Main worktree path, or the git directory for a bare repository.</param>
 /// <param name="BaseBranch">Manually chosen base branch.</param>
-public sealed record RepositoryConfig(string Id, string Path, string? BaseBranch);
+/// <param name="WorktreeBases">Base branches chosen for single worktrees, by worktree id; null or empty when there are none.</param>
+public sealed record RepositoryConfig(
+    string Id, string Path, string? BaseBranch, IReadOnlyDictionary<string, string>? WorktreeBases = null);

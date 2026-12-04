@@ -59,6 +59,11 @@ public static class Endpoints
                 ? Results.Ok(repository)
                 : Results.NotFound());
 
+        api.MapPatch("/worktrees/{id}", async (string id, SetBaseBranchRequest request, IMonitorService monitor, CancellationToken ct) =>
+            await monitor.SetWorktreeBaseAsync(id, request.BaseBranch, ct) is { } repository
+                ? Results.Ok(repository)
+                : Results.NotFound());
+
         api.MapGet("/repos/{id}/timeline", (string id, int? limit, IMonitorService monitor) =>
             monitor.GetTimeline(id, Math.Clamp(limit ?? 200, 1, 2000)));
 

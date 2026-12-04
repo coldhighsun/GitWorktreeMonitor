@@ -162,6 +162,38 @@ public sealed class MonitorService : BackgroundService, IMonitorService
     }
 
     /// <inheritdoc />
+    public async Task<RepositorySnapshot?> SetWorktreeBaseAsync(string worktreeId, string? baseBranch, CancellationToken ct = default)
+    {
+        await _managing.WaitAsync(ct);
+        try
+        {
+            var monitor = Monitors().FirstOrDefault(m => m.Snapshot.Worktrees.Any(w => w.Id == worktreeId));
+            if (monitor is null)
+            {
+                return null;
+            }
+
+            var name = string.IsNullOrWhiteSpace(baseBranch) ? null : baseBranch.Trim();
+            if (name is not null && await _context.Reader.ResolveCommitAsync(monitor.Snapshot.Path, name, ct) is null)
+            {
+                throw new MonitorException(UiText.Of(TextCodes.RepoBranchNotFound, ("name", name)));
+            }
+
+            await monitor.SetWorktreeBaseAsync(worktreeId, name, ct);
+            Save();
+            return monitor.Snapshot;
+        }
+        catch (GitException e)
+        {
+            throw new MonitorException(new UiText(TextCodes.RepoReadFailed, Cause: e.Text));
+        }
+        finally
+        {
+            _managing.Release();
+        }
+    }
+
+    /// <inheritdoc />
     public MonitorSettings GetSettings() => _settings;
 
     /// <inheritdoc />
@@ -247,7 +279,7 @@ public sealed class MonitorService : BackgroundService, IMonitorService
 
             try
             {
-                return await _context.Reader.ReadDiffAsync(worktree.Path, change, scope, repository.BaseBranch, ct);
+                return await _context.Reader.ReadDiffAsync(worktree.Path, change, scope, worktree.BaseBranch ?? repository.BaseBranch, ct);
             }
             catch (Exception e) when (e is GitException or IOException or UnauthorizedAccessException)
             {

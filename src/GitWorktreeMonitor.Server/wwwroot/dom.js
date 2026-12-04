@@ -16,6 +16,9 @@ export function el(tag, props = {}, ...children) {
 
 export const shortSha = sha => (sha ?? '').slice(0, 7);
 
+// The base branch a worktree is compared with: its own choice, or the one of the repository
+export const baseOf = (repo, worktree) => worktree?.baseBranch ?? repo.baseBranch;
+
 export const worktreeLabel = w => w.branch ?? t('ui.detachedWorktree', { name: w.name });
 
 export function relativeTime(iso) {

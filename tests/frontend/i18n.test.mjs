@@ -73,3 +73,12 @@ test('worktreeLabel_DetachedHead_UsesTheName', () => {
   assert.equal(dom.worktreeLabel({ branch: 'feat/x', name: 'wt' }), 'feat/x');
   assert.equal(dom.worktreeLabel({ branch: null, name: 'wt' }), i18n.t('ui.detachedWorktree', { name: 'wt' }));
 });
+
+test('baseOf_WorktreeBase_PrefersItOverTheRepository', () => {
+  const repo = { baseBranch: 'main' };
+
+  assert.equal(dom.baseOf(repo, { baseBranch: 'dev' }), 'dev');
+  assert.equal(dom.baseOf(repo, { baseBranch: null }), 'main');
+  assert.equal(dom.baseOf(repo, undefined), 'main');
+  assert.equal(dom.baseOf({ baseBranch: null }, { baseBranch: undefined }), null);
+});
