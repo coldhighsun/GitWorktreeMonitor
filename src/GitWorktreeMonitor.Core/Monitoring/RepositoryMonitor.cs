@@ -173,7 +173,7 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
     /// <param name="current">The worktree as just read.</param>
     /// <returns>True when only the activity fields can differ.</returns>
     private static bool SameContent(WorktreeSnapshot previous, WorktreeSnapshot current) =>
-        current with { LastActivity = previous.LastActivity, IsActive = previous.IsActive } == previous;
+        current with { LastActivity = previous.LastActivity, IsActive = previous.IsActive, Cleanup = previous.Cleanup } == previous;
 
     private async Task UpdateTopologyAsync(
         string mainPath, string? baseCommit, IReadOnlyList<WorktreeSnapshot> worktrees, CancellationToken ct)
@@ -206,7 +206,8 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
             Worktrees = next.Worktrees.Select(w =>
             {
                 var last = _activity.TryGetValue(w.Id, out var seen) && !(w.LastActivity > seen) ? seen : w.LastActivity;
-                return w with { LastActivity = last, IsActive = now - last < _context.Options.ActiveWindow };
+                var active = w with { LastActivity = last, IsActive = now - last < _context.Options.ActiveWindow };
+                return active with { Cleanup = CleanupAdvisor.Advise(active, next.BaseBranch) };
             }).ToList(),
         };
 

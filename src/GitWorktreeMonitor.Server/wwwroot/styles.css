@@ -126,6 +126,8 @@ dialog form { text-align: right; }
 .files, .diff { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; overflow: auto; min-height: 0; }
 .files { padding: 8px; }
 .files-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
+.cleanup { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 6px; }
+.cleanup .commands { white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
 .file-options { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 6px; }
 .segmented { display: flex; gap: 4px; }
 .files li button { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; width: 100%; text-align: left; border-color: transparent; }

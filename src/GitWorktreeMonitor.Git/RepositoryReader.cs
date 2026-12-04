@@ -137,7 +137,7 @@ public sealed class RepositoryReader(GitRunner git)
         var path = PathIds.Normalize(entry.Path);
         var empty = new WorktreeSnapshot(
             PathIds.For(path), path, Path.GetFileName(path), entry.Branch, entry.HeadSha, isMain, false,
-            null, null, null, [], [], 0, null, false, null);
+            null, null, null, [], [], 0, null, false, null) with { IsLocked = entry.IsLocked };
 
         // Without .git, git would walk up and find another repository, so stop here
         var dotGit = Path.Combine(path, ".git");
@@ -216,7 +216,7 @@ public sealed class RepositoryReader(GitRunner git)
             ? null
             : string.Join('\n', Listed(entries)
                 .Select(e => Fingerprint(e.Kind, Path.Combine(path, e.Path)))
-                .Prepend($"{snapshot.IsMain}|{baseBranch}|{baseCommit}|{string.Join('|', nested)}|"
+                .Prepend($"{snapshot.IsMain}|{snapshot.IsLocked}|{baseBranch}|{baseCommit}|{string.Join('|', nested)}|"
                     + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(output)))));
         if (key is not null && _cache.TryGetValue(path, out var cached) && cached.Key == key)
             return cached.Snapshot;
@@ -266,6 +266,10 @@ public sealed class RepositoryReader(GitRunner git)
             }
         }
 
+        // Only a branch with nothing of its own can be "merged", so the reflog is read just for those
+        var advanced = ahead == 0 && status.Branch is not null && status.HeadSha is not null
+            && await BranchAdvancedAsync(path, status.Branch, status.HeadSha, ct);
+
         var lastActivity = uncommitted.Concat(sinceBase)
             .Select(f => ModifiedTime(Path.Combine(path, f.Path)))
             .Append(headInfo?.Time)
@@ -283,10 +287,33 @@ public sealed class RepositoryReader(GitRunner git)
             OmittedFiles = omitted,
             LastActivity = lastActivity,
             Remote = status.Remote,
+            BranchAdvanced = advanced,
         };
         if (key is not null)
             _cache[path] = (key, result);
         return result;
+    }
+
+    /// <summary>
+    /// Whether a branch has moved since it was created: a branch that was never committed to still points at the commit
+    /// it was created from, which a freshly added worktree also does while the base branch moves on.
+    /// </summary>
+    /// <param name="path">Directory of the worktree.</param>
+    /// <param name="branch">Short branch name.</param>
+    /// <param name="headSha">Current commit of the branch.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>True when the oldest reflog entry differs from the current commit; false when it is the same or there is no reflog.</returns>
+    private async Task<bool> BranchAdvancedAsync(string path, string branch, string headSha, CancellationToken ct)
+    {
+        var result = await git.RunAsync(path, ["reflog", "show", "--format=%H", $"refs/heads/{branch}", "--"], ct);
+        if (result.ExitCode != 0)
+        {
+            return false;
+        }
+
+        // Newest first, so the creation is on the last line
+        var oldest = result.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).LastOrDefault();
+        return oldest is not null && oldest != headSha;
     }
 
     private async Task<(IReadOnlyList<FileChange> Files, int Omitted)> DescribeAsync(

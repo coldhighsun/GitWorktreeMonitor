@@ -75,6 +75,32 @@ function treeItems(node, fileRow, state, actions) {
   return [...dirs, ...files];
 }
 
+// Commands that remove a worktree for good; -d refuses to delete a branch git considers unmerged
+export function cleanupCommands(repo, worktree) {
+  const git = `git -C "${repo.path}"`;
+  return worktree.cleanup === 'missing'
+    ? [`${git} worktree prune`]
+    : [`${git} worktree remove "${worktree.path}"`, `${git} branch -d "${worktree.branch}"`];
+}
+
+// Copies text to the clipboard and says so on the button for a moment
+function copyButton(text) {
+  const button = el('button', { type: 'button', title: t('ui.cleanup.hint') }, t('ui.cleanup.copy'));
+  button.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      button.textContent = t('ui.cleanup.copied');
+      setTimeout(() => { button.textContent = t('ui.cleanup.copy'); }, 1500);
+    } catch {
+      // Clipboard access can be denied; show the commands so they can be copied by hand
+      button.replaceWith(el('code', { class: 'commands' }, text));
+    }
+  });
+  return button;
+}
+
+const cleanupLabel =(repo, worktree) => t(`ui.cleanup.${worktree.cleanup}`, { base: repo.baseBranch });
+
 export function renderSidebar(container, state, actions) {
   container.replaceChildren(...state.repos.map(repo =>
     el('li', {},
@@ -104,7 +130,8 @@ export function renderCards(container, state, actions) {
       el('span', { class: 'card-title' },
         w.isActive && el('span', { class: 'dot', title: t('ui.active') }),
         el('span', { class: 'branch' }, worktreeLabel(w)),
-        w.isMain && el('span', { class: 'badge' }, t('ui.mainWorktree'))),
+        w.isMain && el('span', { class: 'badge' }, t('ui.mainWorktree')),
+        w.cleanup && el('span', { class: 'badge', title: t('ui.cleanup.hint') }, cleanupLabel(repo, w))),
       el('span', { class: 'muted' }, `${w.name} · ${shortSha(w.headSha) || t('ui.noCommitYet')}`),
       w.isMissing && el('span', { class: 'error' }, t('ui.missing')),
       w.error && el('span', { class: 'error' }, formatText(w.error)),
@@ -168,6 +195,9 @@ export function renderFiles(container, state, actions) {
       el('div', { class: 'segmented' },
         scopeButton('uncommitted', t('ui.uncommitted')),
         hasBase && scopeButton('base', t('ui.relativeToBase', { base: repo.baseBranch })))),
+    worktree.cleanup && el('div', { class: 'cleanup' },
+      el('span', { class: 'warn' }, cleanupLabel(repo, worktree)),
+      copyButton(cleanupCommands(repo, worktree).join('\n'))),
     el('div', { class: 'file-options' },
       el('label', { class: 'check' },
         el('input', {

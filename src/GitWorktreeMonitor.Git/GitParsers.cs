@@ -3,7 +3,8 @@ using GitWorktreeMonitor.Contracts;
 namespace GitWorktreeMonitor.Git;
 
 /// <summary>One item of <c>git worktree list</c>.</summary>
-public sealed record WorktreeEntry(string Path, string? HeadSha, string? Branch, bool IsBare, bool IsDetached, bool IsPrunable);
+public sealed record WorktreeEntry(
+    string Path, string? HeadSha, string? Branch, bool IsBare, bool IsDetached, bool IsPrunable, bool IsLocked = false);
 
 /// <summary>Status of one file.</summary>
 public sealed record StatusEntry(string Path, string? OldPath, ChangeKind Kind);
@@ -25,14 +26,14 @@ public static class GitParsers
     {
         var result = new List<WorktreeEntry>();
         string? path = null, head = null, branch = null;
-        bool bare = false, detached = false, prunable = false;
+        bool bare = false, detached = false, prunable = false, locked = false;
 
         void Flush()
         {
             if (path is not null)
-                result.Add(new WorktreeEntry(path, head, branch, bare, detached, prunable));
+                result.Add(new WorktreeEntry(path, head, branch, bare, detached, prunable, locked));
             path = head = branch = null;
-            bare = detached = prunable = false;
+            bare = detached = prunable = locked = false;
         }
 
         foreach (var line in output.Split('\0'))
@@ -52,6 +53,8 @@ public static class GitParsers
                 case "bare": bare = true; break;
                 case "detached": detached = true; break;
                 case "prunable": prunable = true; break;
+                // "locked" alone, or followed by the reason
+                case "locked": locked = true; break;
             }
         }
 

@@ -151,6 +151,63 @@ public class RepositoryReaderTests
     }
 
     [Fact]
+    public async Task Read_FreshWorktreeWhileBaseMovesOn_IsNotAdvanced()
+    {
+        using var repo = await TestRepo.CreateAsync();
+        await repo.AddWorktreeAsync("wt", "feat/a");
+        repo.Write("other.txt", "y\n");
+        await repo.CommitAllAsync("on main");
+
+        var worktree = (await ReadAllAsync(repo.Root))[1];
+
+        Assert.Equal(0, worktree.Ahead);
+        Assert.Equal(1, worktree.Behind);
+        Assert.False(worktree.BranchAdvanced);
+    }
+
+    [Fact]
+    public async Task Read_BranchMergedIntoBase_IsAdvancedAndNotAhead()
+    {
+        using var repo = await TestRepo.CreateAsync();
+        var linked = await repo.AddWorktreeAsync("wt", "feat/a");
+        repo.Write("feature.txt", "x\n", linked);
+        await repo.CommitAllAsync("feature", linked);
+        await repo.GitAsync(repo.Root, "merge", "feat/a");
+
+        var worktree = (await ReadAllAsync(repo.Root))[1];
+
+        Assert.Equal(0, worktree.Ahead);
+        Assert.True(worktree.BranchAdvanced);
+    }
+
+    [Fact]
+    public async Task Read_BranchWithOwnCommits_IsNotChecked()
+    {
+        using var repo = await TestRepo.CreateAsync();
+        var linked = await repo.AddWorktreeAsync("wt", "feat/a");
+        repo.Write("feature.txt", "x\n", linked);
+        await repo.CommitAllAsync("feature", linked);
+
+        var worktree = (await ReadAllAsync(repo.Root))[1];
+
+        Assert.Equal(1, worktree.Ahead);
+        Assert.False(worktree.BranchAdvanced);
+    }
+
+    [Fact]
+    public async Task Read_LockedWorktree_ReportsLock()
+    {
+        using var repo = await TestRepo.CreateAsync();
+        var linked = await repo.AddWorktreeAsync("wt", "feat/a");
+        await repo.GitAsync(repo.Root, "worktree", "lock", linked);
+
+        var worktrees = await ReadAllAsync(repo.Root);
+
+        Assert.False(worktrees[0].IsLocked);
+        Assert.True(worktrees[1].IsLocked);
+    }
+
+    [Fact]
     public async Task Read_ReportsUntrackedRenamedAndChinesePaths()
     {
         using var repo = await TestRepo.CreateAsync();

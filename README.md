@@ -113,6 +113,7 @@ The server listens on `127.0.0.1` only and rejects other hosts and cross-origin 
 - The timeline records only changes made while the tool is running, and keeps the latest 2000 entries per repository
 - Overlap warnings are per file: two worktrees changing the same path are reported, which does not mean they will conflict
 - git does not record where a worktree was created from, so the graph is derived from the commit history of each branch, looking back at most 2000 commits
+- A worktree is flagged as removable when its branch has been merged into the base branch (it has moved since it was created, has no commits of its own and no uncommitted changes, is not locked or recently active), or when its directory is gone. Squash and rebase merges are not detected. The tool only offers the commands to copy and never runs them
 - The remote gap (↑ ahead, ↓ behind an upstream) is read from the remote-tracking branches as they are; the tool never runs `git fetch`, so it is only as fresh as your last fetch. It shows for a worktree's own upstream, and for the base branch when that is a local branch (not when it is `origin/...`)
 - Browser notifications require the page to stay open
 - Each worktree lists at most 2000 changed files (tracked changes first); lines are not counted for untracked files over 1 MB; a single file diff is truncated beyond about 500,000 characters

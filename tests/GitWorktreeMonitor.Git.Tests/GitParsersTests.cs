@@ -28,6 +28,19 @@ public class GitParsersTests
     }
 
     [Fact]
+    public void WorktreeList_ParsesLockedWithAndWithoutReason()
+    {
+        var output = Z(
+            "worktree C:/repo", "HEAD 1111111111111111111111111111111111111111", "branch refs/heads/main", "",
+            "worktree C:/repo-a", "HEAD 2222222222222222222222222222222222222222", "branch refs/heads/a", "locked", "",
+            "worktree C:/repo-b", "HEAD 3333333333333333333333333333333333333333", "branch refs/heads/b", "locked on a usb stick", "");
+
+        var list = GitParsers.ParseWorktreeList(output);
+
+        Assert.Equal([false, true, true], list.Select(e => e.IsLocked));
+    }
+
+    [Fact]
     public void Status_WithUpstream_ParsesRemoteSync()
     {
         var output = Z("# branch.oid " + new string('a', 40), "# branch.head feat/a", "# branch.upstream origin/feat/a", "# branch.ab +3 -2");

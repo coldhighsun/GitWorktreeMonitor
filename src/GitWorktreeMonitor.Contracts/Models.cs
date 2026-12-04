@@ -46,6 +46,16 @@ public sealed record CommitInfo(string Sha, string Subject, DateTimeOffset Time)
 /// <param name="Behind">Upstream commits the local branch does not have.</param>
 public sealed record RemoteSync(string Upstream, int Ahead, int Behind);
 
+/// <summary>Why a worktree may be removed.</summary>
+public enum CleanupHint
+{
+    /// <summary>Its branch has been merged into the base branch and the worktree has nothing left to keep.</summary>
+    Merged,
+
+    /// <summary>The directory is gone and only git's record of it remains.</summary>
+    Missing,
+}
+
 /// <summary>State of a worktree at one point in time.</summary>
 /// <param name="Id">Stable identifier derived from the path.</param>
 /// <param name="Path">Absolute path.</param>
@@ -64,11 +74,18 @@ public sealed record RemoteSync(string Upstream, int Ahead, int Behind);
 /// <param name="IsActive">Whether it changed recently.</param>
 /// <param name="Error">Why reading it failed.</param>
 /// <param name="Remote">Comparison of the branch with its upstream; null without an upstream.</param>
+/// <param name="IsLocked">Whether <c>git worktree lock</c> protects it from removal.</param>
+/// <param name="BranchAdvanced">
+/// Whether the branch has moved since it was created, according to its reflog; false also when that cannot be told.
+/// Only read for branches that are not ahead of the base branch.
+/// </param>
+/// <param name="Cleanup">Why it may be removed; null when it should be kept.</param>
 public sealed record WorktreeSnapshot(
     string Id, string Path, string Name, string? Branch, string? HeadSha, bool IsMain, bool IsMissing,
     int? Ahead, int? Behind, CommitInfo? Head,
     IReadOnlyList<FileChange> Uncommitted, IReadOnlyList<FileChange> SinceBase,
-    int OmittedFiles, DateTimeOffset? LastActivity, bool IsActive, UiText? Error, RemoteSync? Remote = null);
+    int OmittedFiles, DateTimeOffset? LastActivity, bool IsActive, UiText? Error, RemoteSync? Remote = null,
+    bool IsLocked = false, bool BranchAdvanced = false, CleanupHint? Cleanup = null);
 
 /// <summary>A path changed by more than one worktree.</summary>
 /// <param name="Path">Relative path.</param>

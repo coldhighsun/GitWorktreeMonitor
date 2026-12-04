@@ -30,13 +30,14 @@ public sealed class MonitorServiceTests : IAsyncLifetime
             Directory.Delete(_data, true);
     }
 
-    private async Task<MonitorService> StartAsync(TimeSpan? poll = null, GitRunner? git = null)
+    private async Task<MonitorService> StartAsync(TimeSpan? poll = null, GitRunner? git = null, TimeSpan? activeWindow = null)
     {
         var options = new MonitorOptions
         {
             DataDirectory = _data,
             PollInterval = poll ?? TimeSpan.FromSeconds(1),
             Quiet = TimeSpan.FromMilliseconds(100),
+            ActiveWindow = activeWindow ?? TimeSpan.FromMinutes(2),
         };
         var service = new MonitorService(
             options, new RepositoryReader(git ?? new GitRunner()), TimeProvider.System, NullLogger<MonitorService>.Instance);
@@ -187,6 +188,42 @@ public sealed class MonitorServiceTests : IAsyncLifetime
 
         var update = await WaitForAsync<RepositoryUpdated>(events, u => u.Repository.BaseRemote?.Ahead == 1);
         Assert.Equal(new RemoteSync("origin/main", 1, 0), update.Repository.Worktrees[0].Remote);
+    }
+
+    [Fact]
+    public async Task Add_MergedBranchAndRemovedDirectory_AreSuggestedForCleanup()
+    {
+        var merged = await _repo.AddWorktreeAsync("merged", "feat/merged");
+        await _repo.AddWorktreeAsync("fresh", "feat/fresh");
+        var gone = await _repo.AddWorktreeAsync("gone", "feat/gone");
+        _repo.Write("feature.txt", "x\n", merged);
+        await _repo.CommitAllAsync("feature", merged);
+        await _repo.GitAsync(_repo.Root, "merge", "feat/merged");
+        Directory.Delete(gone, true);
+        // Nothing counts as recent activity, so only the other conditions decide
+        var service = await StartAsync(activeWindow: TimeSpan.Zero);
+
+        var added = await service.AddRepositoryAsync(_repo.Root, Ct);
+
+        CleanupHint? HintOf(string branch) => added.Worktrees.Single(w => w.Branch == branch).Cleanup;
+        Assert.Null(added.Worktrees[0].Cleanup);
+        Assert.Equal(CleanupHint.Merged, HintOf("feat/merged"));
+        Assert.Null(HintOf("feat/fresh"));
+        Assert.Equal(CleanupHint.Missing, HintOf("feat/gone"));
+    }
+
+    [Fact]
+    public async Task Add_RecentlyActiveMergedBranch_IsNotSuggested()
+    {
+        var merged = await _repo.AddWorktreeAsync("merged", "feat/merged");
+        _repo.Write("feature.txt", "x\n", merged);
+        await _repo.CommitAllAsync("feature", merged);
+        await _repo.GitAsync(_repo.Root, "merge", "feat/merged");
+        var service = await StartAsync();
+
+        var added = await service.AddRepositoryAsync(_repo.Root, Ct);
+
+        Assert.All(added.Worktrees, w => Assert.Null(w.Cleanup));
     }
 
     [Fact]
