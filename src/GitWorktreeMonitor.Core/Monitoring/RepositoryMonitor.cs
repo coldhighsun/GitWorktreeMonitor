@@ -97,9 +97,12 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
         await _refreshing.WaitAsync(ct);
         try
         {
+            // Only a snapshot that was read successfully tells which worktrees are gone; after a failed read
+            // everything would look gone and every other choice would be lost
+            var reliable = _snapshot.Error is null && _snapshot.Worktrees.Count > 0;
             var known = _snapshot.Worktrees.Select(w => w.Id).ToHashSet();
             var bases = (Config.WorktreeBases ?? new Dictionary<string, string>())
-                .Where(pair => known.Contains(pair.Key) && pair.Key != worktreeId)
+                .Where(pair => (!reliable || known.Contains(pair.Key)) && pair.Key != worktreeId)
                 .ToDictionary();
             if (baseBranch is not null)
             {

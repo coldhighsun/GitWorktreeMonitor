@@ -186,7 +186,13 @@ public sealed class RepositoryReader(GitRunner git)
             worktreePath,
             ["--literal-pathspecs", "diff", "-U0", "--no-ext-diff", "--no-textconv", "--no-color", "--no-renames", mergeBase, "--", path],
             ct, MaxDiffChars);
-        return result.ExitCode != 0 || result.Truncated
+        // A failed git call may be transient, so it is thrown rather than answered with null, which callers may remember
+        if (result.ExitCode != 0)
+        {
+            throw new GitException(UiText.Of(TextCodes.DiffReadFailed));
+        }
+
+        return result.Truncated
             ? null
             : new ChangedRegions(mergeBase, GitParsers.ParseOldRanges(result.StdOut));
     }
@@ -332,25 +338,38 @@ public sealed class RepositoryReader(GitRunner git)
     }
 
     /// <summary>
-    /// Whether a branch has moved since it was created: a branch that was never committed to still points at the commit
-    /// it was created from, which a freshly added worktree also does while the base branch moves on.
+    /// Whether work was done on a branch: its reflog holds a commit, cherry-pick, revert or rebase made on it.
+    /// A branch that was only created, or only fast-forwarded by a pull or reset, never had work of its own,
+    /// so being contained in the base branch says nothing about it having been merged.
     /// </summary>
     /// <param name="path">Directory of the worktree.</param>
     /// <param name="branch">Short branch name.</param>
-    /// <param name="headSha">Current commit of the branch.</param>
+    /// <param name="headSha">Current commit of the branch; it must differ from the commit the branch was created at.</param>
     /// <param name="ct">Cancellation token.</param>
-    /// <returns>True when the oldest reflog entry differs from the current commit; false when it is the same or there is no reflog.</returns>
+    /// <returns>True when such an entry exists and the branch moved since creation; false otherwise or when there is no reflog.</returns>
     private async Task<bool> BranchAdvancedAsync(string path, string branch, string headSha, CancellationToken ct)
     {
-        var result = await git.RunAsync(path, ["reflog", "show", "--format=%H", $"refs/heads/{branch}", "--"], ct);
+        var result = await git.RunAsync(path, ["reflog", "show", "--format=%H %gs", $"refs/heads/{branch}", "--"], ct);
         if (result.ExitCode != 0)
         {
             return false;
         }
 
         // Newest first, so the creation is on the last line
-        var oldest = result.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).LastOrDefault();
-        return oldest is not null && oldest != headSha;
+        var lines = result.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (lines.Length == 0 || lines[^1].Split(' ', 2)[0] == headSha)
+        {
+            return false;
+        }
+
+        return lines.Any(line =>
+        {
+            var subject = line.Split(' ', 2) is [_, var text] ? text : "";
+            return subject.StartsWith("commit", StringComparison.Ordinal)
+                || subject.StartsWith("cherry-pick", StringComparison.Ordinal)
+                || subject.StartsWith("revert", StringComparison.Ordinal)
+                || subject.StartsWith("rebase", StringComparison.Ordinal);
+        });
     }
 
     private async Task<(IReadOnlyList<FileChange> Files, int Omitted)> DescribeAsync(

@@ -181,6 +181,21 @@ public class RepositoryReaderTests
     }
 
     [Fact]
+    public async Task Read_BranchOnlyFastForwardedToBase_IsNotAdvanced()
+    {
+        using var repo = await TestRepo.CreateAsync();
+        var linked = await repo.AddWorktreeAsync("wt", "feat/a");
+        repo.Write("other.txt", "y\n");
+        await repo.CommitAllAsync("on main");
+        await repo.GitAsync(linked, "merge", "--ff-only", "main");
+
+        var worktree = (await ReadAllAsync(repo.Root))[1];
+
+        Assert.Equal(0, worktree.Ahead);
+        Assert.False(worktree.BranchAdvanced);
+    }
+
+    [Fact]
     public async Task Read_BranchWithOwnCommits_IsNotChecked()
     {
         using var repo = await TestRepo.CreateAsync();
