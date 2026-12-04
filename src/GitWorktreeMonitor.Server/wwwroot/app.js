@@ -257,11 +257,17 @@ function showSettings() {
 }
 
 // A rejected value stays in its field next to the error; the saved settings are left as they were
+// Saves run one after another, each merging into the result of the previous one; otherwise two quick edits
+// (tabbing from one field to the next) would both start from the same stale settings and the later one would undo the earlier
+let pendingSave = Promise.resolve();
+
 function saveSettings(change) {
-  return attempt('#settings-error', async () => {
+  const run = () => attempt('#settings-error', async () => {
     settings = await api.saveSettings({ ...settings, ...change });
     showSettings();
   });
+  pendingSave = pendingSave.then(run, run);
+  return pendingSave;
 }
 
 function showPermission() {
