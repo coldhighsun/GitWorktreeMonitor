@@ -563,6 +563,13 @@ public sealed class MonitorServiceTests : IAsyncLifetime
         // The activity entry follows the update; take it out of the way so that only later events are counted
         await WaitForAsync<ActivityRecorded>(events, _ => true);
 
+        // One write can reach the watcher as several events (directory created, file created, file changed), and the
+        // debouncer may split them into more than one refresh; let those trailing refreshes finish and drop their events
+        await Task.Delay(TimeSpan.FromSeconds(2), Ct);
+        while (events.TryRead(out _))
+        {
+        }
+
         await service.UpdateSettingsAsync(new MonitorSettings(5, null, null, ["generated"]), Ct);
         _repo.Write("generated/b.txt", "y\n");
         await Task.Delay(TimeSpan.FromSeconds(2), Ct);
