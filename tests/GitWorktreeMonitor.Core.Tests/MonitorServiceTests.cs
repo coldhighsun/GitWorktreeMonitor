@@ -43,6 +43,7 @@ public sealed class MonitorServiceTests : IAsyncLifetime
             options, new RepositoryReader(git ?? new GitRunner()), TimeProvider.System, NullLogger<MonitorService>.Instance);
         _services.Add(service);
         await service.StartAsync(Ct);
+        await service.InitialRefreshCompleted.WaitAsync(Ct);
         return service;
     }
 

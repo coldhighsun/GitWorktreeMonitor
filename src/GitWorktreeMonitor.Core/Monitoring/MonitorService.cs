@@ -36,6 +36,16 @@ public sealed class MonitorService : BackgroundService, IMonitorService
     /// </summary>
     private CancellationTokenSource _settingsChanged = new();
 
+    /// <summary>
+    /// Completed when the first read of all repositories has finished, whatever its outcome.
+    /// </summary>
+    private readonly TaskCompletionSource _initialRefresh = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>
+    /// Completes once the repositories configured at startup have been read for the first time; until then they have empty snapshots.
+    /// </summary>
+    public Task InitialRefreshCompleted => _initialRefresh.Task;
+
     /// <summary>Creates the monitor service.</summary>
     public MonitorService(MonitorOptions options, RepositoryReader reader, TimeProvider time, ILogger<MonitorService> logger)
     {
@@ -53,7 +63,7 @@ public sealed class MonitorService : BackgroundService, IMonitorService
         lock (_listGate)
             _monitors.AddRange(config.Repositories.Select(r => new RepositoryMonitor(r, _context)));
 
-        await RefreshAllAsync(cancellationToken);
+        // The first read of the repositories runs in the background (see ExecuteAsync), so the host can listen at once
         await base.StartAsync(cancellationToken);
     }
 
@@ -296,6 +306,15 @@ public sealed class MonitorService : BackgroundService, IMonitorService
     /// <inheritdoc />
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        try
+        {
+            await RefreshAllAsync(stoppingToken);
+        }
+        finally
+        {
+            _initialRefresh.TrySetResult();
+        }
+
         while (!stoppingToken.IsCancellationRequested)
         {
             // Read the interval each round so a changed setting applies; an update of the settings ends the wait early
