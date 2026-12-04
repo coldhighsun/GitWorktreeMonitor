@@ -28,6 +28,45 @@ public class GitParsersTests
     }
 
     [Fact]
+    public void Status_WithUpstream_ParsesRemoteSync()
+    {
+        var output = Z("# branch.oid " + new string('a', 40), "# branch.head feat/a", "# branch.upstream origin/feat/a", "# branch.ab +3 -2");
+
+        var status = GitParsers.ParseStatus(output);
+
+        Assert.Equal(new RemoteSync("origin/feat/a", 3, 2), status.Remote);
+    }
+
+    [Fact]
+    public void Status_WithoutUpstreamOrWithDeletedUpstream_HasNoRemoteSync()
+    {
+        var head = "# branch.oid " + new string('a', 40);
+
+        Assert.Null(GitParsers.ParseStatus(Z(head, "# branch.head main")).Remote);
+        // git leaves out branch.ab when the upstream no longer exists
+        Assert.Null(GitParsers.ParseStatus(Z(head, "# branch.head main", "# branch.upstream origin/main")).Remote);
+    }
+
+    [Theory]
+    [InlineData("origin/main", "", 0, 0)]
+    [InlineData("origin/main", "ahead 2", 2, 0)]
+    [InlineData("origin/main", "behind 5", 0, 5)]
+    [InlineData("origin/main", "ahead 1, behind 3", 1, 3)]
+    public void ParseTrack_ReadsAheadAndBehind(string upstream, string track, int ahead, int behind)
+    {
+        Assert.Equal(new RemoteSync(upstream, ahead, behind), GitParsers.ParseTrack(upstream, track));
+    }
+
+    [Theory]
+    [InlineData("", "")]
+    [InlineData("", "ahead 1")]
+    [InlineData("origin/main", "gone")]
+    public void ParseTrack_NoUsableUpstream_ReturnsNull(string upstream, string track)
+    {
+        Assert.Null(GitParsers.ParseTrack(upstream, track));
+    }
+
+    [Fact]
     public void Status_ParsesAllEntryKinds()
     {
         var h = new string('a', 40);

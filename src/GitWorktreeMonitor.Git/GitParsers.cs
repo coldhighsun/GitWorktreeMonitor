@@ -9,7 +9,7 @@ public sealed record WorktreeEntry(string Path, string? HeadSha, string? Branch,
 public sealed record StatusEntry(string Path, string? OldPath, ChangeKind Kind);
 
 /// <summary>Parsed result of <c>git status</c>.</summary>
-public sealed record StatusResult(string? Branch, string? HeadSha, IReadOnlyList<StatusEntry> Entries);
+public sealed record StatusResult(string? Branch, string? HeadSha, IReadOnlyList<StatusEntry> Entries, RemoteSync? Remote = null);
 
 /// <summary>Added and removed line counts of one file.</summary>
 public sealed record LineStat(int Added, int Removed, bool IsBinary);
@@ -62,7 +62,8 @@ public static class GitParsers
     /// <summary>Parses <c>status --porcelain=v2 --branch -z</c>.</summary>
     public static StatusResult ParseStatus(string output)
     {
-        string? branch = null, head = null;
+        string? branch = null, head = null, upstream = null;
+        (int Ahead, int Behind)? counts = null;
         var entries = new List<StatusEntry>();
         var tokens = output.Split('\0', StringSplitOptions.RemoveEmptyEntries);
 
@@ -71,6 +72,12 @@ public static class GitParsers
             var token = tokens[i];
             switch (token[0])
             {
+                case '#' when token.StartsWith("# branch.upstream ", StringComparison.Ordinal):
+                    upstream = token["# branch.upstream ".Length..];
+                    break;
+                case '#' when token.StartsWith("# branch.ab ", StringComparison.Ordinal):
+                    counts = ParseAheadBehind(token["# branch.ab ".Length..]);
+                    break;
                 case '#' when token.StartsWith("# branch.oid ", StringComparison.Ordinal):
                     var oid = token["# branch.oid ".Length..];
                     head = oid == "(initial)" ? null : oid;
@@ -102,7 +109,55 @@ public static class GitParsers
             .Select(g => g.FirstOrDefault(e => e.Kind != ChangeKind.Untracked) ?? g.First())
             .ToList();
 
-        return new StatusResult(branch, head, unique);
+        // git leaves out branch.ab when the upstream no longer exists, so there is nothing to compare then
+        var remote = upstream is not null && counts is { } c ? new RemoteSync(upstream, c.Ahead, c.Behind) : null;
+        return new StatusResult(branch, head, unique, remote);
+    }
+
+    /// <summary>
+    /// Parses the tracking state shown by <c>for-each-ref</c> with <c>%(upstream:track,nobracket)</c>,
+    /// such as <c>ahead 1, behind 2</c>; an empty text means in sync and <c>gone</c> means the upstream was deleted.
+    /// </summary>
+    /// <param name="upstream">Upstream name; empty when the branch has none.</param>
+    /// <param name="track">Tracking text.</param>
+    /// <returns>The comparison, or null when there is no usable upstream.</returns>
+    public static RemoteSync? ParseTrack(string upstream, string track)
+    {
+        if (upstream.Length == 0 || track == "gone")
+        {
+            return null;
+        }
+
+        var ahead = 0;
+        var behind = 0;
+        foreach (var part in track.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var fields = part.Split(' ', 2);
+            if (fields.Length == 2 && int.TryParse(fields[1], out var count))
+            {
+                if (fields[0] == "ahead")
+                {
+                    ahead = count;
+                }
+                else if (fields[0] == "behind")
+                {
+                    behind = count;
+                }
+            }
+        }
+
+        return new RemoteSync(upstream, ahead, behind);
+    }
+
+    // Parses "+A -B" from "# branch.ab +A -B"
+    private static (int Ahead, int Behind)? ParseAheadBehind(string text)
+    {
+        var parts = text.Split(' ');
+        return parts.Length == 2
+            && int.TryParse(parts[0].TrimStart('+'), out var ahead)
+            && int.TryParse(parts[1].TrimStart('-'), out var behind)
+                ? (ahead, behind)
+                : null;
     }
 
     /// <summary>Parses <c>diff --numstat -z</c>, keyed by the new path.</summary>

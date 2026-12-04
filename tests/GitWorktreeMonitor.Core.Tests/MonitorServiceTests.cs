@@ -164,6 +164,43 @@ public sealed class MonitorServiceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Add_BaseBranchWithUpstream_ReportsBaseRemoteAndTracksChanges()
+    {
+        var bare = Path.Combine(_repo.Container, "origin.git");
+        await _repo.GitAsync(_repo.Container, "clone", "--bare", _repo.Root, bare);
+        await _repo.GitAsync(_repo.Root, "remote", "add", "origin", bare);
+        await _repo.GitAsync(_repo.Root, "fetch", "origin");
+        await _repo.GitAsync(_repo.Root, "branch", "--set-upstream-to=origin/main", "main");
+        var service = await StartAsync(TimeSpan.FromMinutes(10));
+
+        var added = await service.AddRepositoryAsync(_repo.Root, Ct);
+        // Newer git sets origin/HEAD on fetch, which makes origin/main the base; choose the local branch explicitly
+        var withBase = await service.SetBaseBranchAsync(added.Id, "main", Ct);
+
+        Assert.NotNull(withBase);
+        Assert.Equal(new RemoteSync("origin/main", 0, 0), withBase.BaseRemote);
+        Assert.Equal(new RemoteSync("origin/main", 0, 0), withBase.Worktrees[0].Remote);
+
+        var events = await CollectAsync(service);
+        _repo.Write("local.txt", "x\n");
+        await _repo.CommitAllAsync("local");
+
+        var update = await WaitForAsync<RepositoryUpdated>(events, u => u.Repository.BaseRemote?.Ahead == 1);
+        Assert.Equal(new RemoteSync("origin/main", 1, 0), update.Repository.Worktrees[0].Remote);
+    }
+
+    [Fact]
+    public async Task Add_BaseBranchWithoutUpstream_HasNoBaseRemote()
+    {
+        var service = await StartAsync();
+
+        var added = await service.AddRepositoryAsync(_repo.Root, Ct);
+
+        Assert.Null(added.BaseRemote);
+        Assert.Null(added.Worktrees[0].Remote);
+    }
+
+    [Fact]
     public async Task Poll_AfterCommit_RebuildsRuler()
     {
         await _repo.AddWorktreeAsync("wt", "feat/a");

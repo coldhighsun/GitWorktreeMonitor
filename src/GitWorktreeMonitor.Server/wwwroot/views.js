@@ -113,6 +113,8 @@ export function renderCards(container, state, actions) {
           lineCounts(sum(files, 'added'), sum(files, 'removed'))),
         repo.baseBranch && w.ahead !== null && el('span', {},
           t('ui.sinceBase', { base: repo.baseBranch, ahead: w.ahead, behind: w.behind, count: visibleFiles(w.sinceBase, state.hideUnchanged).length })),
+        w.remote && el('span', { class: w.remote.behind > 0 ? 'warn' : 'muted', title: t('ui.remoteHint') },
+          t('ui.remoteSync', w.remote)),
         w.omittedFiles > 0 && el('span', { class: 'warn' }, t('ui.omittedFiles', { count: w.omittedFiles })),
         overlapping > 0 && el('span', { class: 'warn' }, t('ui.overlappingFiles', { count: overlapping })),
         el('span', { class: 'muted' }, t('ui.lastActivity'), timeAgo(w.lastActivity)),

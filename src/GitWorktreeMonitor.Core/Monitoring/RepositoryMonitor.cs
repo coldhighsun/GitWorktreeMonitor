@@ -133,6 +133,7 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
         var resolved = await reader.ResolveBaseAsync(root, Config.BaseBranch, ct);
         var baseBranch = resolved?.Branch;
         var baseCommit = resolved?.Commit;
+        var baseRemote = baseBranch is null ? null : await reader.ReadRemoteSyncAsync(root, baseBranch, ct);
         var cached = only is null || _baseline is null || _baseline.BaseBranch != baseBranch
             ? []
             : _baseline.Worktrees.ToDictionary(w => w.Id);
@@ -152,6 +153,7 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
         if (_baseline is { Error: null } previous
             && ReferenceEquals(_rulerTopology, _topology)
             && previous.BaseBranch == baseBranch
+            && previous.BaseRemote == baseRemote
             && previous.Worktrees.Count == worktrees.Length
             && previous.Worktrees.Zip(worktrees).All(pair => SameContent(pair.First, pair.Second)))
         {
@@ -161,7 +163,7 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
         _rulerTopology = _topology;
         return new RepositorySnapshot(
             Config.Id, DisplayName(root), root, baseBranch,
-            worktrees, ConflictDetector.Find(worktrees), RulerBuilder.Build(_topology, worktrees, baseBranch), null);
+            worktrees, ConflictDetector.Find(worktrees), RulerBuilder.Build(_topology, worktrees, baseBranch), null, baseRemote);
     }
 
     /// <summary>
@@ -258,6 +260,7 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
         && previous.Name == next.Name
         && previous.Path == next.Path
         && previous.BaseBranch == next.BaseBranch
+        && previous.BaseRemote == next.BaseRemote
         && previous.Error == next.Error
         && previous.Worktrees.SequenceEqual(next.Worktrees);
 

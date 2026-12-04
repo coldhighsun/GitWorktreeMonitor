@@ -85,6 +85,71 @@ public class RepositoryReaderTests
         Assert.Equal(("main", expected), await reader.ResolveBaseAsync(repo.Root, null, Ct));
     }
 
+    // Gives main an upstream origin/main backed by a local bare repository, in sync with it
+    private static async Task AddRemoteAsync(TestRepo repo)
+    {
+        var bare = Path.Combine(repo.Container, "origin.git");
+        await repo.GitAsync(repo.Container, "clone", "--bare", repo.Root, bare);
+        await repo.GitAsync(repo.Root, "remote", "add", "origin", bare);
+        await repo.GitAsync(repo.Root, "fetch", "origin");
+        await repo.GitAsync(repo.Root, "branch", "--set-upstream-to=origin/main", "main");
+    }
+
+    [Fact]
+    public async Task ReadRemoteSync_InSyncAheadAndBehind()
+    {
+        using var repo = await TestRepo.CreateAsync();
+        await AddRemoteAsync(repo);
+
+        Assert.Equal(new RemoteSync("origin/main", 0, 0), await _reader.ReadRemoteSyncAsync(repo.Root, "main", Ct));
+
+        repo.Write("local.txt", "x\n");
+        await repo.CommitAllAsync("local");
+        Assert.Equal(new RemoteSync("origin/main", 1, 0), await _reader.ReadRemoteSyncAsync(repo.Root, "main", Ct));
+
+        // Publish the commit, then drop it locally so the remote is one commit ahead
+        await repo.GitAsync(repo.Root, "push", "origin", "main");
+        await repo.GitAsync(repo.Root, "reset", "--hard", "HEAD~1");
+        Assert.Equal(new RemoteSync("origin/main", 0, 1), await _reader.ReadRemoteSyncAsync(repo.Root, "main", Ct));
+    }
+
+    [Fact]
+    public async Task ReadRemoteSync_NoUpstreamOrNotALocalBranch_ReturnsNull()
+    {
+        using var repo = await TestRepo.CreateAsync();
+
+        Assert.Null(await _reader.ReadRemoteSyncAsync(repo.Root, "main", Ct));
+        Assert.Null(await _reader.ReadRemoteSyncAsync(repo.Root, "no-such-branch", Ct));
+
+        await AddRemoteAsync(repo);
+        // A remote-tracking name is not a local branch, and a prefix of a branch name must not match it
+        Assert.Null(await _reader.ReadRemoteSyncAsync(repo.Root, "origin/main", Ct));
+        Assert.Null(await _reader.ReadRemoteSyncAsync(repo.Root, "mai", Ct));
+    }
+
+    [Fact]
+    public async Task ReadRemoteSync_UpstreamDeleted_ReturnsNull()
+    {
+        using var repo = await TestRepo.CreateAsync();
+        await AddRemoteAsync(repo);
+        await repo.GitAsync(repo.Root, "update-ref", "-d", "refs/remotes/origin/main");
+
+        Assert.Null(await _reader.ReadRemoteSyncAsync(repo.Root, "main", Ct));
+    }
+
+    [Fact]
+    public async Task Read_WorktreeWithUpstream_ReportsRemoteSync()
+    {
+        using var repo = await TestRepo.CreateAsync();
+        await AddRemoteAsync(repo);
+        repo.Write("local.txt", "x\n");
+        await repo.CommitAllAsync("local");
+
+        var main = Assert.Single(await ReadAllAsync(repo.Root));
+
+        Assert.Equal(new RemoteSync("origin/main", 1, 0), main.Remote);
+    }
+
     [Fact]
     public async Task Read_ReportsUntrackedRenamedAndChinesePaths()
     {

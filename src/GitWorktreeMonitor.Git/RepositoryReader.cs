@@ -96,6 +96,38 @@ public sealed class RepositoryReader(GitRunner git)
         return result.ExitCode == 0 ? result.StdOut.Trim() : null;
     }
 
+    /// <summary>
+    /// Compares a local branch with its upstream using the remote-tracking refs as they are now (nothing is fetched).
+    /// </summary>
+    /// <param name="repoPath">Any directory of the repository.</param>
+    /// <param name="branch">Short branch name; a remote-tracking name such as <c>origin/main</c> has no upstream.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The comparison, or null when the branch has no upstream or the upstream was deleted.</returns>
+    public async Task<RemoteSync?> ReadRemoteSyncAsync(string repoPath, string branch, CancellationToken ct = default)
+    {
+        var reference = $"refs/heads/{branch}";
+        var output = await git.RunAsync(
+            repoPath,
+            ["for-each-ref", "--format=%(refname)%00%(upstream:short)%00%(upstream:track,nobracket)", reference],
+            ct);
+        if (output.ExitCode != 0)
+        {
+            return null;
+        }
+
+        // The pattern also matches branches below it (refs/heads/main/x), so pick the exact one
+        foreach (var line in output.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var fields = line.TrimEnd('\r').Split('\0');
+            if (fields.Length == 3 && fields[0] == reference)
+            {
+                return GitParsers.ParseTrack(fields[1], fields[2]);
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>Reads the state of a worktree; failures are recorded in the snapshot instead of thrown.</summary>
     /// <param name="baseCommit">Current commit of the base branch; when given, an unchanged worktree costs a single status call.</param>
     public async Task<WorktreeSnapshot> ReadWorktreeAsync(
@@ -250,6 +282,7 @@ public sealed class RepositoryReader(GitRunner git)
             SinceBase = sinceBase,
             OmittedFiles = omitted,
             LastActivity = lastActivity,
+            Remote = status.Remote,
         };
         if (key is not null)
             _cache[path] = (key, result);

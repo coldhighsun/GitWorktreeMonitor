@@ -142,6 +142,7 @@ function render() {
 
   const input = $('#base-branch');
   if (document.activeElement !== input) input.value = repo.baseBranch ?? '';
+  showBaseRemote(repo);
   $('#repo-banner').hidden = !repo.error;
   $('#repo-banner').textContent = formatText(repo.error);
   for (const button of document.querySelectorAll('[data-tab]')) {
@@ -152,6 +153,18 @@ function render() {
   else renderCards($('#overview'), state, actions);
   renderFiles($('#files'), state, actions);
   updateDiff();
+}
+
+// How the base branch compares with its remote; a warning when it is behind, because every "behind" number depends on it
+function showBaseRemote(repo) {
+  const node = $('#base-remote');
+  const remote = repo.baseRemote;
+  node.hidden = !remote || !repo.baseBranch;
+  if (node.hidden) return;
+  const params = { ...remote, base: repo.baseBranch };
+  node.className = remote.behind > 0 ? 'warn' : 'muted';
+  node.title = t('ui.remoteHint');
+  node.textContent = t(remote.behind > 0 ? 'ui.baseRemoteStale' : 'ui.baseRemote', params);
 }
 
 function mergeTimeline(entries) {

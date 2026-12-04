@@ -38,6 +38,14 @@ public sealed record FileChange(string Path, string? OldPath, ChangeKind Kind, i
 /// <param name="Time">Commit time.</param>
 public sealed record CommitInfo(string Sha, string Subject, DateTimeOffset Time);
 
+/// <summary>
+/// How a local branch compares with its upstream, as of the last fetch (the tool never fetches).
+/// </summary>
+/// <param name="Upstream">Upstream name, for example <c>origin/main</c>.</param>
+/// <param name="Ahead">Local commits the upstream does not have.</param>
+/// <param name="Behind">Upstream commits the local branch does not have.</param>
+public sealed record RemoteSync(string Upstream, int Ahead, int Behind);
+
 /// <summary>State of a worktree at one point in time.</summary>
 /// <param name="Id">Stable identifier derived from the path.</param>
 /// <param name="Path">Absolute path.</param>
@@ -55,11 +63,12 @@ public sealed record CommitInfo(string Sha, string Subject, DateTimeOffset Time)
 /// <param name="LastActivity">Time of the last activity.</param>
 /// <param name="IsActive">Whether it changed recently.</param>
 /// <param name="Error">Why reading it failed.</param>
+/// <param name="Remote">Comparison of the branch with its upstream; null without an upstream.</param>
 public sealed record WorktreeSnapshot(
     string Id, string Path, string Name, string? Branch, string? HeadSha, bool IsMain, bool IsMissing,
     int? Ahead, int? Behind, CommitInfo? Head,
     IReadOnlyList<FileChange> Uncommitted, IReadOnlyList<FileChange> SinceBase,
-    int OmittedFiles, DateTimeOffset? LastActivity, bool IsActive, UiText? Error);
+    int OmittedFiles, DateTimeOffset? LastActivity, bool IsActive, UiText? Error, RemoteSync? Remote = null);
 
 /// <summary>A path changed by more than one worktree.</summary>
 /// <param name="Path">Relative path.</param>
@@ -120,6 +129,8 @@ public sealed record Ruler(
 /// <param name="Overlaps">Overlapping changes.</param>
 /// <param name="Ruler">Linear relation to the base branch.</param>
 /// <param name="Error">Repository-level error.</param>
+/// <param name="BaseRemote">Comparison of the base branch with its upstream; null without an upstream.</param>
 public sealed record RepositorySnapshot(
     string Id, string Name, string Path, string? BaseBranch,
-    IReadOnlyList<WorktreeSnapshot> Worktrees, IReadOnlyList<Overlap> Overlaps, Ruler Ruler, UiText? Error);
+    IReadOnlyList<WorktreeSnapshot> Worktrees, IReadOnlyList<Overlap> Overlaps, Ruler Ruler, UiText? Error,
+    RemoteSync? BaseRemote = null);
