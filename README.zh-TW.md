@@ -146,3 +146,9 @@ diff 不執行外部程式。因此不會與正在工作的 AI 爭搶 `index.loc
 ```powershell
 dotnet test
 ```
+
+網頁介面的純邏輯用 Node.js 內建的測試執行器測試（Node 20 以上，不需安裝任何套件）：
+
+```powershell
+node --test
+```

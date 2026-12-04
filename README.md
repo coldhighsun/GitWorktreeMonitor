@@ -146,3 +146,9 @@ or reference Contracts and connect to the server over HTTP/SSE.
 ```powershell
 dotnet test
 ```
+
+The pure logic of the web UI is tested with the built-in Node.js test runner (Node 20 or later, no packages to install):
+
+```powershell
+node --test
+```

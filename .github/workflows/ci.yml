@@ -26,6 +26,8 @@ jobs:
       - run: dotnet restore
       - run: dotnet build -c Release --no-restore
       - run: dotnet test -c Release --no-build
+      - name: Test frontend logic
+        run: node --test
       - name: Pack
         if: startsWith(github.ref, 'refs/tags/v') && matrix.os == 'ubuntu-latest'
         run: dotnet pack src/GitWorktreeMonitor.Server -c Release --no-build -o artifacts
