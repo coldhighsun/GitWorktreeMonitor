@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { load } from './setup.mjs';
 
-const { buildTree, cleanupCommands, isContentUnchanged, levelFor, regionOverlaps } = await load('views.js');
+const { buildTree, cleanupCommands, isContentUnchanged, levelFor, othersIn, regionOverlaps } = await load('views.js');
 
 const file = (path, extra = {}) => ({ path, kind: 'modified', isBinary: false, added: 1, removed: 0, ...extra });
 const names = map => [...map.values()].map(node => node.name);
@@ -35,6 +35,24 @@ test('levelFor_PerWorktreeLevels_PrefersTheOwnLevel', () => {
 test('levelFor_NoPerWorktreeLevels_FallsBackToTheGroupLevel', () => {
   assert.equal(levelFor({ level: 'sameRegion' }, 'a'), 'sameRegion');
   assert.equal(levelFor({ level: 'sameRegion', levels: { a: 'sameRegion' } }, 'unlisted'), 'sameRegion');
+});
+
+test('othersIn_WorktreeThatTouchesSome_ListsOnlyThose', () => {
+  const overlap = { worktreeIds: ['a', 'b', 'c', 'd'], touching: { a: ['b'], b: ['a'] } };
+
+  assert.deepEqual(othersIn(overlap, 'a'), ['b']);
+  assert.deepEqual(othersIn(overlap, 'b'), ['a']);
+});
+
+test('othersIn_WorktreeThatTouchesNone_ListsEveryoneElse', () => {
+  const overlap = { worktreeIds: ['a', 'b', 'c', 'd'], touching: { a: ['b'], b: ['a'] } };
+
+  assert.deepEqual(othersIn(overlap, 'c'), ['a', 'b', 'd']);
+});
+
+test('othersIn_NoPairInformation_ListsEveryoneElse', () => {
+  assert.deepEqual(othersIn({ worktreeIds: ['a', 'b', 'c'] }, 'b'), ['a', 'c']);
+  assert.deepEqual(othersIn({ worktreeIds: ['a', 'b'], touching: { a: [] } }, 'a'), ['b']);
 });
 
 test('regionOverlaps_ForOneWorktree_CountsOnlyItsOwnCollisions', () => {

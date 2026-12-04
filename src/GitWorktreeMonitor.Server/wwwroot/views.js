@@ -5,6 +5,13 @@ import { filterEntries, groupByDay, nextLimit } from './timeline.js';
 // How closely one worktree touches the others in an overlap; older servers sent only the level of the whole group
 export const levelFor = (overlap, worktreeId) => overlap.levels?.[worktreeId] ?? overlap.level;
 
+// The other worktrees a worktree is told about in an overlap: those whose lines touch its own when it touches any,
+// otherwise everyone who changed the file (also what older servers, which do not say who touches whom, give)
+export const othersIn = (overlap, worktreeId) => {
+  const touching = overlap.touching?.[worktreeId];
+  return touching?.length > 0 ? touching : overlap.worktreeIds.filter(id => id !== worktreeId);
+};
+
 // Overlaps whose changed lines touch, as opposed to different parts of the same file; with a worktree id, only
 // those it takes part in with its own lines
 export const regionOverlaps = (overlaps, worktreeId) =>
@@ -189,8 +196,7 @@ export function renderFiles(container, state, actions) {
   // One changed file; in the tree only the file name is shown unless the file was renamed
   const fileRow = (file, inTree) => {
     const overlap = repo.overlaps.find(o => o.path === file.path && o.worktreeIds.includes(worktree.id));
-    const others = overlap?.worktreeIds
-      .filter(id => id !== worktree.id)
+    const others = overlap && othersIn(overlap, worktree.id)
       .map(id => repo.worktrees.find(w => w.id === id))
       .filter(Boolean)
       .map(worktreeLabel);

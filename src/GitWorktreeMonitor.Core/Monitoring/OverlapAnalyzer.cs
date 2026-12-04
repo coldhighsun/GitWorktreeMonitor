@@ -67,6 +67,30 @@ public sealed class OverlapAnalyzer(RepositoryReader reader)
         return levels;
     }
 
+    /// <summary>
+    /// Finds, for each worktree, which others changed lines that touch its own. Worktrees that cannot be compared are not paired.
+    /// </summary>
+    /// <param name="regions">One entry per worktree; null where the changed lines could not be read.</param>
+    /// <returns>One list of indexes per entry, in the same order; empty where nothing touches.</returns>
+    public static List<int>[] TouchingEach(IReadOnlyList<ChangedRegions?> regions)
+    {
+        var touching = regions.Select(_ => new List<int>()).ToArray();
+        for (var i = 0; i < regions.Count; i++)
+        {
+            for (var j = i + 1; j < regions.Count; j++)
+            {
+                if (regions[i] is { } first && regions[j] is { } second
+                    && first.MergeBase == second.MergeBase && AnyTouching(first.Ranges, second.Ranges))
+                {
+                    touching[i].Add(j);
+                    touching[j].Add(i);
+                }
+            }
+        }
+
+        return touching;
+    }
+
     /// <summary>The more worrying of two levels.</summary>
     private static OverlapLevel Stronger(OverlapLevel a, OverlapLevel b) =>
         Rank(a) >= Rank(b) ? a : b;
@@ -131,7 +155,14 @@ public sealed class OverlapAnalyzer(RepositoryReader reader)
                 levels[id] = each[position];
             }
 
-            result.Add(overlap with { Level = Classify(regions), Levels = levels });
+            var ids = overlap.WorktreeIds;
+            var touching = new Dictionary<string, IReadOnlyList<string>>();
+            foreach (var (position, others) in TouchingEach(regions).Index().Where(pair => pair.Item.Count > 0))
+            {
+                touching[ids[position]] = others.Select(other => ids[other]).ToList();
+            }
+
+            result.Add(overlap with { Level = Classify(regions), Levels = levels, Touching = touching });
         }
 
         _cache = used;

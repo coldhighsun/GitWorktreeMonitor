@@ -91,6 +91,36 @@ public class OverlapAnalyzerTests
     }
 
     [Fact]
+    public void TouchingEach_OnlyTwoOfFourCollide_NamesJustThosePartners()
+    {
+        var touching = OverlapAnalyzer.TouchingEach(
+            [Regions("m", (5, 5)), Regions("m", (5, 5)), Regions("m", (2, 2)), Regions("m", (25, 25))]);
+
+        Assert.Equal([1], touching[0]);
+        Assert.Equal([0], touching[1]);
+        Assert.Empty(touching[2]);
+        Assert.Empty(touching[3]);
+    }
+
+    [Fact]
+    public void TouchingEach_OneWorktreeTouchesTwoOthers_ListsBoth()
+    {
+        var touching = OverlapAnalyzer.TouchingEach([Regions("m", (10, 12)), Regions("m", (12, 14)), Regions("m", (9, 10))]);
+
+        Assert.Equal([1, 2], touching[0]);
+        Assert.Equal([0], touching[1]);
+        Assert.Equal([0], touching[2]);
+    }
+
+    [Fact]
+    public void TouchingEach_DifferentForkPointsOrUnreadable_AreNotPaired()
+    {
+        var touching = OverlapAnalyzer.TouchingEach([Regions("m1", (5, 5)), Regions("m2", (5, 5)), null]);
+
+        Assert.All(touching, list => Assert.Empty(list));
+    }
+
+    [Fact]
     public void ClassifyEach_CollisionOutranksUnknown()
     {
         var levels = OverlapAnalyzer.ClassifyEach([Regions("m", (5, 6)), Regions("m", (6, 9)), Regions("other", (100, 101))]);

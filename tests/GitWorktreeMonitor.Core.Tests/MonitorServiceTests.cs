@@ -285,6 +285,10 @@ public sealed class MonitorServiceTests : IAsyncLifetime
         Assert.Equal(OverlapLevel.SameRegion, levels[IdOf("feat/a")]);
         Assert.Equal(OverlapLevel.SameRegion, levels[IdOf("feat/b")]);
         Assert.Equal(OverlapLevel.SameFile, levels[IdOf("feat/c")]);
+        // Only the two that collide name each other; the third is not mentioned as a partner
+        Assert.Equal([IdOf("feat/b")], overlap.Touching![IdOf("feat/a")]);
+        Assert.Equal([IdOf("feat/a")], overlap.Touching[IdOf("feat/b")]);
+        Assert.False(overlap.Touching.ContainsKey(IdOf("feat/c")));
     }
 
     [Fact]

@@ -114,9 +114,14 @@ public enum OverlapLevel
 /// The same for each worktree on its own, by worktree id: whether its changes touch those of at least one other.
 /// Null when the lines were not compared.
 /// </param>
+/// <param name="Touching">
+/// For each worktree, the ids of the others whose changed lines touch its own; only worktrees that touch another are listed.
+/// Null when the lines were not compared.
+/// </param>
 public sealed record Overlap(
     string Path, IReadOnlyList<string> WorktreeIds, OverlapLevel Level = OverlapLevel.Unknown,
-    IReadOnlyDictionary<string, OverlapLevel>? Levels = null);
+    IReadOnlyDictionary<string, OverlapLevel>? Levels = null,
+    IReadOnlyDictionary<string, IReadOnlyList<string>>? Touching = null);
 
 /// <summary>How a worktree HEAD relates to the base branch.</summary>
 public enum BaseRelation
