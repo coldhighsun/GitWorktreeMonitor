@@ -60,15 +60,30 @@ public sealed class RepositoryReader(GitRunner git)
     }
 
     /// <summary>Picks the base branch in this order: preferred, origin/HEAD, main, master.</summary>
-    public async Task<string?> ResolveBaseBranchAsync(string repoPath, string? preferred, CancellationToken ct = default)
+    public async Task<string?> ResolveBaseBranchAsync(string repoPath, string? preferred, CancellationToken ct = default) =>
+        (await ResolveBaseAsync(repoPath, preferred, ct))?.Branch;
+
+    /// <summary>
+    /// Picks the base branch like <see cref="ResolveBaseBranchAsync"/> and returns its commit too,
+    /// so the caller does not resolve the same reference again. origin/HEAD is only looked up when the preferred branch is unusable.
+    /// </summary>
+    public async Task<(string Branch, string Commit)?> ResolveBaseAsync(
+        string repoPath, string? preferred, CancellationToken ct = default)
     {
+        if (!string.IsNullOrWhiteSpace(preferred) && await ResolveCommitAsync(repoPath, preferred, ct) is { } preferredCommit)
+        {
+            return (preferred, preferredCommit);
+        }
+
         var origin = await git.RunAsync(repoPath, ["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"], ct);
-        string?[] candidates = [preferred, origin.ExitCode == 0 ? origin.StdOut.Trim() : null, "main", "master"];
+        string?[] candidates = [origin.ExitCode == 0 ? origin.StdOut.Trim() : null, "main", "master"];
 
         foreach (var candidate in candidates)
         {
-            if (!string.IsNullOrWhiteSpace(candidate) && await ResolveCommitAsync(repoPath, candidate, ct) is not null)
-                return candidate;
+            if (!string.IsNullOrWhiteSpace(candidate) && await ResolveCommitAsync(repoPath, candidate, ct) is { } commit)
+            {
+                return (candidate, commit);
+            }
         }
 
         return null;

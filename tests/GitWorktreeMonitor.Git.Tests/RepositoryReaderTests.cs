@@ -58,6 +58,34 @@ public class RepositoryReaderTests
     }
 
     [Fact]
+    public async Task ResolveBase_PreferredBranchValid_ReturnsCommitInOneGitCall()
+    {
+        using var repo = await TestRepo.CreateAsync();
+        var git = new GitRunner();
+        var reader = new RepositoryReader(git);
+        var expected = (await git.RunCheckedAsync(repo.Root, ["rev-parse", "main"], Ct)).Trim();
+
+        var before = git.Invocations;
+        var resolved = await reader.ResolveBaseAsync(repo.Root, "main", Ct);
+
+        Assert.Equal(("main", expected), resolved);
+        // Only one rev-parse: origin/HEAD is not looked up and the commit is not resolved a second time
+        Assert.Equal(1, git.Invocations - before);
+    }
+
+    [Fact]
+    public async Task ResolveBase_PreferredBranchMissing_FallsBackAndReturnsCommit()
+    {
+        using var repo = await TestRepo.CreateAsync();
+        var git = new GitRunner();
+        var reader = new RepositoryReader(git);
+        var expected = (await git.RunCheckedAsync(repo.Root, ["rev-parse", "main"], Ct)).Trim();
+
+        Assert.Equal(("main", expected), await reader.ResolveBaseAsync(repo.Root, "no-such-branch", Ct));
+        Assert.Equal(("main", expected), await reader.ResolveBaseAsync(repo.Root, null, Ct));
+    }
+
+    [Fact]
     public async Task Read_ReportsUntrackedRenamedAndChinesePaths()
     {
         using var repo = await TestRepo.CreateAsync();

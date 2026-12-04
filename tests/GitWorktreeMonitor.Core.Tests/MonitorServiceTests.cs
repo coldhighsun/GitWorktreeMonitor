@@ -30,7 +30,7 @@ public sealed class MonitorServiceTests : IAsyncLifetime
             Directory.Delete(_data, true);
     }
 
-    private async Task<MonitorService> StartAsync(TimeSpan? poll = null)
+    private async Task<MonitorService> StartAsync(TimeSpan? poll = null, GitRunner? git = null)
     {
         var options = new MonitorOptions
         {
@@ -39,7 +39,7 @@ public sealed class MonitorServiceTests : IAsyncLifetime
             Quiet = TimeSpan.FromMilliseconds(100),
         };
         var service = new MonitorService(
-            options, new RepositoryReader(new GitRunner()), TimeProvider.System, NullLogger<MonitorService>.Instance);
+            options, new RepositoryReader(git ?? new GitRunner()), TimeProvider.System, NullLogger<MonitorService>.Instance);
         _services.Add(service);
         await service.StartAsync(Ct);
         return service;
@@ -136,6 +136,46 @@ public sealed class MonitorServiceTests : IAsyncLifetime
         var restarted = Assert.Single((await StartAsync()).GetRepositories());
         Assert.Null(restarted.Error);
         Assert.Equal("feat/b", Assert.Single(restarted.Worktrees).Branch);
+    }
+
+    [Fact]
+    public async Task Poll_NothingChanged_ReusesRulerAndOverlapsAndPublishesNothing()
+    {
+        await _repo.AddWorktreeAsync("wt", "feat/a");
+        var git = new GitRunner();
+        var service = await StartAsync(TimeSpan.FromMilliseconds(200), git);
+        var first = await service.AddRepositoryAsync(_repo.Root, Ct);
+        var events = await CollectAsync(service);
+
+        // One polling round runs at least four git commands (worktree list, base branch, one status per worktree),
+        // so this many new invocations prove that several rounds ran without any change in the repository
+        var target = git.Invocations + 12;
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        timeout.CancelAfter(TimeSpan.FromSeconds(30));
+        while (git.Invocations < target)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(50), timeout.Token);
+        }
+
+        var current = Assert.Single(service.GetRepositories());
+        Assert.Same(first.Ruler, current.Ruler);
+        Assert.Same(first.Overlaps, current.Overlaps);
+        Assert.False(events.TryRead(out var unexpected), $"Unexpected event: {unexpected}");
+    }
+
+    [Fact]
+    public async Task Poll_AfterCommit_RebuildsRuler()
+    {
+        await _repo.AddWorktreeAsync("wt", "feat/a");
+        var service = await StartAsync(TimeSpan.FromMilliseconds(200));
+        var first = await service.AddRepositoryAsync(_repo.Root, Ct);
+        var events = await CollectAsync(service);
+
+        await _repo.CommitAllAsync("second");
+
+        await WaitForAsync<RepositoryUpdated>(events, u => u.Repository.Worktrees[0].Head?.Subject == "second");
+        var current = Assert.Single(service.GetRepositories());
+        Assert.NotSame(first.Ruler, current.Ruler);
     }
 
     [Fact]

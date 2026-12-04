@@ -31,6 +31,10 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
     private RepositoryLocation? _location;
     private string? _topologyKey;
     private Topology _topology = new([], []);
+    /// <summary>
+    /// The topology the current ruler was built from; while it is unchanged the ruler can be reused.
+    /// </summary>
+    private Topology? _rulerTopology;
     private string _published = "";
     private bool _disposed;
 
@@ -126,8 +130,9 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
         var root = location.Anchor;
         var entries = await reader.ListWorktreesAsync(root, ct);
         var paths = entries.Select(e => e.Path).ToList();
-        var baseBranch = await reader.ResolveBaseBranchAsync(root, Config.BaseBranch, ct);
-        var baseCommit = baseBranch is null ? null : await reader.ResolveCommitAsync(root, baseBranch, ct);
+        var resolved = await reader.ResolveBaseAsync(root, Config.BaseBranch, ct);
+        var baseBranch = resolved?.Branch;
+        var baseCommit = resolved?.Commit;
         var cached = only is null || _baseline is null || _baseline.BaseBranch != baseBranch
             ? []
             : _baseline.Worktrees.ToDictionary(w => w.Id);
@@ -142,10 +147,31 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
 
         await UpdateTopologyAsync(root, baseCommit, worktrees, ct);
 
+        // Overlaps and the ruler depend only on these inputs; reuse the previous results when none changed,
+        // which also lets Publish skip serialization by reference comparison
+        if (_baseline is { Error: null } previous
+            && ReferenceEquals(_rulerTopology, _topology)
+            && previous.BaseBranch == baseBranch
+            && previous.Worktrees.Count == worktrees.Length
+            && previous.Worktrees.Zip(worktrees).All(pair => SameContent(pair.First, pair.Second)))
+        {
+            return previous with { Name = DisplayName(root), Path = root, Worktrees = worktrees };
+        }
+
+        _rulerTopology = _topology;
         return new RepositorySnapshot(
             Config.Id, DisplayName(root), root, baseBranch,
             worktrees, ConflictDetector.Find(worktrees), RulerBuilder.Build(_topology, worktrees, baseBranch), null);
     }
+
+    /// <summary>
+    /// Whether two reads of a worktree agree on everything except the activity fields added by <see cref="Apply"/>.
+    /// </summary>
+    /// <param name="previous">The worktree as stored in the baseline.</param>
+    /// <param name="current">The worktree as just read.</param>
+    /// <returns>True when only the activity fields can differ.</returns>
+    private static bool SameContent(WorktreeSnapshot previous, WorktreeSnapshot current) =>
+        current with { LastActivity = previous.LastActivity, IsActive = previous.IsActive } == previous;
 
     private async Task UpdateTopologyAsync(
         string mainPath, string? baseCommit, IReadOnlyList<WorktreeSnapshot> worktrees, CancellationToken ct)
@@ -204,7 +230,14 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
 
     private void Publish(RepositorySnapshot next)
     {
+        var previous = _snapshot;
         _snapshot = next;
+        // Cheap check first: shared immutable parts and equal worktrees mean the serialized form cannot differ
+        if (IsUnchanged(previous, next))
+        {
+            return;
+        }
+
         // Lists inside records are not compared structurally, so compare the serialized form
         var serialized = JsonSerializer.Serialize(next);
         if (serialized == _published)
@@ -213,6 +246,20 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
         _published = serialized;
         _context.Events.Publish(new RepositoryUpdated(next));
     }
+
+    /// <summary>
+    /// Conservative equality: true only when the snapshots are certainly identical, so a false result still needs the serialized comparison.
+    /// </summary>
+    private bool IsUnchanged(RepositorySnapshot previous, RepositorySnapshot next) =>
+        _published.Length > 0
+        && ReferenceEquals(previous.Ruler, next.Ruler)
+        && ReferenceEquals(previous.Overlaps, next.Overlaps)
+        && previous.Id == next.Id
+        && previous.Name == next.Name
+        && previous.Path == next.Path
+        && previous.BaseBranch == next.BaseBranch
+        && previous.Error == next.Error
+        && previous.Worktrees.SequenceEqual(next.Worktrees);
 
     private void SyncWatchers(IReadOnlyList<WorktreeSnapshot> worktrees)
     {
