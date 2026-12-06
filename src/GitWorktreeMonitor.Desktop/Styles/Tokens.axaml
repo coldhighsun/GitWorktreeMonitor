@@ -1,0 +1,66 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Light">
+      <SolidColorBrush x:Key="WindowBg" Color="#F4F5F7" />
+      <SolidColorBrush x:Key="SidebarBg" Color="#ECEEF2" />
+      <SolidColorBrush x:Key="PanelBg" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="HoverBg" Color="#E8EAEF" />
+      <SolidColorBrush x:Key="SubtleBg" Color="#F0F2F5" />
+      <SolidColorBrush x:Key="BorderSubtle" Color="#E1E4EA" />
+      <SolidColorBrush x:Key="BorderStrong" Color="#CBD0D9" />
+      <SolidColorBrush x:Key="TextPrimary" Color="#161A21" />
+      <SolidColorBrush x:Key="TextSecondary" Color="#4D5665" />
+      <SolidColorBrush x:Key="TextTertiary" Color="#7B8493" />
+      <SolidColorBrush x:Key="Accent" Color="#4F46E5" />
+      <SolidColorBrush x:Key="AccentSoft" Color="#E9E8FD" />
+      <SolidColorBrush x:Key="OnAccent" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="Success" Color="#12803F" />
+      <SolidColorBrush x:Key="SuccessSoft" Color="#E1F4E8" />
+      <SolidColorBrush x:Key="Warn" Color="#9A5B00" />
+      <SolidColorBrush x:Key="WarnSoft" Color="#FFF1D6" />
+      <SolidColorBrush x:Key="Danger" Color="#C2312B" />
+      <SolidColorBrush x:Key="DangerSoft" Color="#FCE6E4" />
+      <SolidColorBrush x:Key="Info" Color="#1D64C8" />
+      <SolidColorBrush x:Key="InfoSoft" Color="#E3EEFD" />
+      <SolidColorBrush x:Key="DiffAddBg" Color="#E6F6EB" />
+      <SolidColorBrush x:Key="DiffDelBg" Color="#FDEBE9" />
+      <SolidColorBrush x:Key="DiffHunkBg" Color="#EEF1F8" />
+      <SolidColorBrush x:Key="DropOverlay" Color="#334F46E5" />
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Dark">
+      <SolidColorBrush x:Key="WindowBg" Color="#0F1217" />
+      <SolidColorBrush x:Key="SidebarBg" Color="#13171D" />
+      <SolidColorBrush x:Key="PanelBg" Color="#1A1E26" />
+      <SolidColorBrush x:Key="HoverBg" Color="#242934" />
+      <SolidColorBrush x:Key="SubtleBg" Color="#1F242D" />
+      <SolidColorBrush x:Key="BorderSubtle" Color="#272C37" />
+      <SolidColorBrush x:Key="BorderStrong" Color="#3A4150" />
+      <SolidColorBrush x:Key="TextPrimary" Color="#E9ECF1" />
+      <SolidColorBrush x:Key="TextSecondary" Color="#A9B1BF" />
+      <SolidColorBrush x:Key="TextTertiary" Color="#767F8E" />
+      <SolidColorBrush x:Key="Accent" Color="#8B93FF" />
+      <SolidColorBrush x:Key="AccentSoft" Color="#252A52" />
+      <SolidColorBrush x:Key="OnAccent" Color="#0F1217" />
+      <SolidColorBrush x:Key="Success" Color="#4ADE80" />
+      <SolidColorBrush x:Key="SuccessSoft" Color="#13301F" />
+      <SolidColorBrush x:Key="Warn" Color="#F5B94C" />
+      <SolidColorBrush x:Key="WarnSoft" Color="#3A2D12" />
+      <SolidColorBrush x:Key="Danger" Color="#FF8E86" />
+      <SolidColorBrush x:Key="DangerSoft" Color="#3D1D1D" />
+      <SolidColorBrush x:Key="Info" Color="#7AB2FF" />
+      <SolidColorBrush x:Key="InfoSoft" Color="#182A4A" />
+      <SolidColorBrush x:Key="DiffAddBg" Color="#14301F" />
+      <SolidColorBrush x:Key="DiffDelBg" Color="#3A1D1D" />
+      <SolidColorBrush x:Key="DiffHunkBg" Color="#1E2433" />
+      <SolidColorBrush x:Key="DropOverlay" Color="#338B93FF" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+
+  <FontFamily x:Key="UiFont">Inter, PingFang SC, Microsoft YaHei UI, Noto Sans CJK SC, Segoe UI, sans-serif</FontFamily>
+  <FontFamily x:Key="MonoFont">JetBrains Mono, SF Mono, Menlo, Consolas, DejaVu Sans Mono, monospace</FontFamily>
+  <CornerRadius x:Key="RadiusSm">6</CornerRadius>
+  <CornerRadius x:Key="RadiusMd">8</CornerRadius>
+  <CornerRadius x:Key="RadiusLg">12</CornerRadius>
+  <BoxShadows x:Key="ShadowPopup">0 8 24 0 #33000000, 0 2 6 0 #1F000000</BoxShadows>
+</ResourceDictionary>

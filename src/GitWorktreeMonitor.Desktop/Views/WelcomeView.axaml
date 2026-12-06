@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:svc="using:GitWorktreeMonitor.Desktop.Services"
+             xmlns:vm="using:GitWorktreeMonitor.Desktop.ViewModels"
+             xmlns:ctl="using:GitWorktreeMonitor.Desktop.Controls"
+             x:Class="GitWorktreeMonitor.Desktop.Views.WelcomeView"
+             x:DataType="vm:MainViewModel">
+  <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14" Width="420">
+    <!-- A small picture of three lanes branching off a base line -->
+    <Canvas Width="220" Height="96" HorizontalAlignment="Center">
+      <Border Canvas.Left="10" Canvas.Top="22" Width="200" Height="3" CornerRadius="2" Background="{DynamicResource Accent}" />
+      <Border Canvas.Left="60" Canvas.Top="22" Width="3" Height="26" CornerRadius="2" Background="{DynamicResource Success}" />
+      <Border Canvas.Left="60" Canvas.Top="46" Width="100" Height="3" CornerRadius="2" Background="{DynamicResource Success}" />
+      <Border Canvas.Left="110" Canvas.Top="22" Width="3" Height="52" CornerRadius="2" Background="{DynamicResource Warn}" />
+      <Border Canvas.Left="110" Canvas.Top="72" Width="80" Height="3" CornerRadius="2" Background="{DynamicResource Warn}" />
+      <Ellipse Canvas.Left="154" Canvas.Top="40" Width="14" Height="14" Fill="{DynamicResource PanelBg}" Stroke="{DynamicResource Success}" StrokeThickness="3" />
+      <Ellipse Canvas.Left="184" Canvas.Top="66" Width="14" Height="14" Fill="{DynamicResource PanelBg}" Stroke="{DynamicResource Warn}" StrokeThickness="3" />
+      <Ellipse Canvas.Left="4" Canvas.Top="16" Width="14" Height="14" Fill="{DynamicResource Accent}" />
+    </Canvas>
+    <TextBlock Text="{svc:T desktop.welcome.title}" Classes="h1" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+    <TextBlock Text="{svc:T desktop.welcome.body}" Classes="muted" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+    <Button Classes="primary" Command="{Binding OpenAddRepositoryCommand}" HorizontalAlignment="Center" Padding="22,9" MinHeight="38">
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <ctl:Icon Data="{StaticResource IconPlus}" Foreground="{DynamicResource OnAccent}" />
+        <TextBlock Text="{svc:T ui.addRepository}" />
+      </StackPanel>
+    </Button>
+    <TextBlock Text="{svc:T desktop.welcome.drop}" Classes="faint" HorizontalAlignment="Center" />
+  </StackPanel>
+</UserControl>

@@ -1,0 +1,294 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:svc="using:GitWorktreeMonitor.Desktop.Services"
+             xmlns:vm="using:GitWorktreeMonitor.Desktop.ViewModels"
+             xmlns:ctl="using:GitWorktreeMonitor.Desktop.Controls"
+             x:Class="GitWorktreeMonitor.Desktop.Views.WorktreesView"
+             x:DataType="vm:MainViewModel">
+  <Grid x:Name="Columns" ColumnDefinitions="320,Auto,*">
+
+    <!-- Worktree list -->
+    <DockPanel Grid.Column="0" Margin="14,12,0,0">
+      <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,10,8">
+        <Grid>
+          <TextBox Text="{Binding WorktreeQuery}" PlaceholderText="{svc:T desktop.searchWorktrees}" Padding="32,6,10,6" />
+          <ctl:Icon Data="{StaticResource IconSearch}" Size="14" Margin="11,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource TextTertiary}" />
+        </Grid>
+        <Border Classes="segmented">
+          <UniformGrid Columns="3">
+            <Button Classes="seg" Classes.selected="{Binding IsFilterAll}" Command="{Binding SetQuickFilterCommand}" CommandParameter="all" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="4,4">
+              <TextBlock Text="{svc:T desktop.filter.all}" />
+            </Button>
+            <Button Classes="seg" Classes.selected="{Binding IsFilterChanged}" Command="{Binding SetQuickFilterCommand}" CommandParameter="changed" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="4,4">
+              <TextBlock Text="{svc:T desktop.filter.changed}" />
+            </Button>
+            <Button Classes="seg" Classes.selected="{Binding IsFilterOverlap}" Command="{Binding SetQuickFilterCommand}" CommandParameter="overlap" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="4,4">
+              <TextBlock Text="{svc:T desktop.filter.overlap}" />
+            </Button>
+          </UniformGrid>
+        </Border>
+      </StackPanel>
+
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="0,0,10,12">
+          <TextBlock Text="{Binding WorktreeListMessage}" Classes="muted" Margin="8,8"
+                     IsVisible="{Binding WorktreeListMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <ItemsControl ItemsSource="{Binding WorktreeRows}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="3" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:WorktreeRowVM">
+                <Button Classes="row" Classes.selected="{Binding IsSelected}" Command="{Binding Select}" ToolTip.Tip="{Binding Path}">
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="9">
+                    <Ellipse Classes="dot" Classes.active="{Binding IsActive}" Classes.broken="{Binding IsBroken}" VerticalAlignment="Top" Margin="0,6,0,0" />
+                    <StackPanel Grid.Column="1" Spacing="3">
+                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <TextBlock Text="{Binding Label}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="150" />
+                          <Border Classes="chip" IsVisible="{Binding MainBadge, Converter={x:Static ObjectConverters.IsNotNull}}" VerticalAlignment="Center"><TextBlock Text="{Binding MainBadge}" /></Border>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                          <Border Classes="chip warn" Classes.danger="{Binding OverlapBad}" IsVisible="{Binding OverlapText, Converter={x:Static ObjectConverters.IsNotNull}}" ToolTip.Tip="{Binding OverlapTip}">
+                            <TextBlock Text="{Binding OverlapText}" />
+                          </Border>
+                        </StackPanel>
+                      </Grid>
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="{Binding Added}" Classes="plus mono" IsVisible="{Binding Added, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        <TextBlock Text="{Binding Removed}" Classes="minus mono" IsVisible="{Binding Removed, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        <TextBlock Text="{Binding Ahead}" Classes="accent mono" IsVisible="{Binding Ahead, Converter={x:Static ObjectConverters.IsNotNull}}" ToolTip.Tip="{Binding AheadTip}" />
+                        <TextBlock Text="{Binding Behind}" Classes="warn mono" IsVisible="{Binding Behind, Converter={x:Static ObjectConverters.IsNotNull}}" ToolTip.Tip="{Binding AheadTip}" />
+                        <TextBlock Text="{Binding Remote}" Classes="warn mono" IsVisible="{Binding Remote, Converter={x:Static ObjectConverters.IsNotNull}}" ToolTip.Tip="{Binding RemoteTip}" />
+                        <TextBlock Text="{Binding Time.Text}" Classes="caption" VerticalAlignment="Center" IsVisible="{Binding Time, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                      </StackPanel>
+                      <WrapPanel>
+                        <Border Classes="chip warn" Margin="0,0,4,0" IsVisible="{Binding Cleanup, Converter={x:Static ObjectConverters.IsNotNull}}" ToolTip.Tip="{Binding CleanupTip}"><TextBlock Text="{Binding Cleanup}" /></Border>
+                        <Border Classes="chip" Classes.danger="{Binding OwnBaseBad}" Margin="0,0,4,0" IsVisible="{Binding OwnBase, Converter={x:Static ObjectConverters.IsNotNull}}" ToolTip.Tip="{Binding OwnBaseTip}"><TextBlock Text="{Binding OwnBase}" /></Border>
+                      </WrapPanel>
+                      <ItemsControl ItemsSource="{Binding Errors}" IsVisible="{Binding HasErrors}">
+                        <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" Classes="danger" TextWrapping="Wrap" /></DataTemplate></ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                  </Grid>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
+
+    <GridSplitter Grid.Column="1" Width="5" Background="Transparent" ResizeDirection="Columns" />
+
+    <!-- Detail -->
+    <Border Grid.Column="2" Margin="0,12,14,14" Classes="card" ClipToBounds="True">
+      <Grid>
+        <TextBlock Text="{svc:T ui.selectWorktree}" Classes="muted" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasWorktree}" />
+        <DockPanel IsVisible="{Binding HasWorktree}">
+
+          <!-- Header -->
+          <Border DockPanel.Dock="Top" Padding="16,12,10,10" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <StackPanel Spacing="5">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <TextBlock Text="{Binding FilesTitle}" Classes="title" TextTrimming="CharacterEllipsis" />
+                  <Border Classes="chip accent" IsVisible="{Binding SelectedRow.MainBadge, Converter={x:Static ObjectConverters.IsNotNull}}" VerticalAlignment="Center"><TextBlock Text="{Binding SelectedRow.MainBadge}" /></Border>
+                  <Border Classes="chip" Classes.danger="{Binding SelectedRow.OwnBaseBad}" IsVisible="{Binding SelectedRow.OwnBase, Converter={x:Static ObjectConverters.IsNotNull}}" VerticalAlignment="Center" ToolTip.Tip="{Binding SelectedRow.OwnBaseTip}"><TextBlock Text="{Binding SelectedRow.OwnBase}" /></Border>
+                  <Border Classes="chip warn" IsVisible="{Binding SelectedRow.RemoteWarn}" VerticalAlignment="Center" ToolTip.Tip="{Binding SelectedRow.RemoteTip}"><TextBlock Text="{Binding SelectedRow.Remote}" /></Border>
+                </StackPanel>
+                <TextBlock Text="{Binding SelectedRow.Path}" Classes="caption mono" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SelectedRow.SubTitle}" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" VerticalAlignment="Top">
+                <Button Classes="icon" ToolTip.Tip="{svc:T ui.worktreeBase}" IsVisible="{Binding ShowWorktreeBase}">
+                  <ctl:Icon Data="{StaticResource IconBranch}" />
+                  <Button.Flyout>
+                    <Flyout Placement="BottomEdgeAlignedRight">
+                      <StackPanel Width="300" Spacing="8">
+                        <TextBlock Text="{svc:T ui.worktreeBase}" Classes="strong" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                          <TextBox Text="{Binding WorktreeBaseText}" PlaceholderText="{Binding WorktreeBasePlaceholder}" />
+                          <Button Grid.Column="1" Classes="primary" Content="{Binding ApplyButtonText}" Command="{Binding ApplyWorktreeBaseCommand}" />
+                        </Grid>
+                        <TextBlock Text="{Binding WorktreeBaseNote}" Classes="warn" TextWrapping="Wrap" IsVisible="{Binding WorktreeBaseNote, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        <TextBlock Text="{Binding WorktreeBaseError}" Classes="danger" TextWrapping="Wrap" IsVisible="{Binding WorktreeBaseError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                      </StackPanel>
+                    </Flyout>
+                  </Button.Flyout>
+                </Button>
+                <Button Classes="icon" ToolTip.Tip="{svc:T desktop.copyPath}" Command="{Binding CopyPathCommand}">
+                  <ctl:Icon Data="{StaticResource IconCopy}" />
+                </Button>
+                <Button Classes="icon">
+                  <ctl:Icon Data="{StaticResource IconMore}" />
+                  <Button.Flyout>
+                    <MenuFlyout Placement="BottomEdgeAlignedRight">
+                      <MenuItem Header="{svc:T desktop.reveal}" Command="{Binding RevealWorktreeCommand}">
+                        <MenuItem.Icon><ctl:Icon Data="{StaticResource IconFolder}" /></MenuItem.Icon>
+                      </MenuItem>
+                      <MenuItem Header="{svc:T desktop.openTerminal}" Command="{Binding OpenWorktreeTerminalCommand}">
+                        <MenuItem.Icon><ctl:Icon Data="{StaticResource IconTerminal}" /></MenuItem.Icon>
+                      </MenuItem>
+                      <MenuItem Header="{Binding CopyCleanupText}" Command="{Binding CopyCleanupCommand}" IsVisible="{Binding CleanupText, Converter={x:Static ObjectConverters.IsNotNull}}">
+                        <MenuItem.Icon><ctl:Icon Data="{StaticResource IconTrash}" /></MenuItem.Icon>
+                      </MenuItem>
+                    </MenuFlyout>
+                  </Button.Flyout>
+                </Button>
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <Border DockPanel.Dock="Top" Classes="chip warn" CornerRadius="0" Padding="16,6" IsVisible="{Binding CleanupText, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <ctl:Icon Data="{StaticResource IconInfo}" />
+              <TextBlock Text="{Binding CleanupText}" TextWrapping="Wrap" ToolTip.Tip="{svc:T ui.cleanup.hint}" />
+            </StackPanel>
+          </Border>
+
+          <!-- Files and diff -->
+          <Grid ColumnDefinitions="300,Auto,*">
+            <DockPanel Grid.Column="0">
+              <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="12,10,12,8">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                  <Border Classes="segmented">
+                    <StackPanel Orientation="Horizontal" Spacing="2">
+                      <Button Classes="seg" Classes.selected="{Binding IsUncommittedScope}" Command="{Binding SelectScopeCommand}" CommandParameter="uncommitted" Padding="9,4">
+                        <TextBlock Text="{svc:T ui.uncommitted}" />
+                      </Button>
+                      <Button Classes="seg" Classes.selected="{Binding IsBaseScope}" Command="{Binding SelectScopeCommand}" CommandParameter="base" IsVisible="{Binding HasBaseScope}" Padding="9,4" MaxWidth="150">
+                        <TextBlock Text="{Binding BaseScopeText}" TextTrimming="CharacterEllipsis" />
+                      </Button>
+                    </StackPanel>
+                  </Border>
+                  <Button Grid.Column="1" Classes="icon" ToolTip.Tip="{svc:T desktop.viewOptions}">
+                    <ctl:Icon Data="{StaticResource IconSliders}" />
+                    <Button.Flyout>
+                      <Flyout Placement="BottomEdgeAlignedRight">
+                        <StackPanel Spacing="4" MinWidth="200">
+                          <CheckBox IsChecked="{Binding TreeView}" Content="{svc:T ui.treeView}" />
+                          <CheckBox IsChecked="{Binding HideUnchanged}">
+                            <TextBlock TextWrapping="Wrap"><Run Text="{svc:T ui.hideUnchanged}" /><Run Text="{Binding HiddenText}" /></TextBlock>
+                          </CheckBox>
+                        </StackPanel>
+                      </Flyout>
+                    </Button.Flyout>
+                  </Button>
+                </Grid>
+                <Grid>
+                  <TextBox Text="{Binding FileQuery}" PlaceholderText="{svc:T desktop.searchFiles}" Padding="32,6,10,6" />
+                  <ctl:Icon Data="{StaticResource IconSearch}" Size="14" Margin="11,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource TextTertiary}" />
+                </Grid>
+              </StackPanel>
+              <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="8,0,8,10">
+                  <TextBlock Text="{Binding FilesMessage}" Classes="muted" Margin="6,6" IsVisible="{Binding FilesMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  <ItemsControl ItemsSource="{Binding FileRows}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:FileRowVM">
+                        <Button Classes="row" Classes.selected="{Binding IsSelected}" Command="{Binding Activate}" ToolTip.Tip="{Binding Path}" Margin="{Binding IndentMargin}" Padding="8,5" CornerRadius="8">
+                          <StackPanel Spacing="1">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6" IsVisible="{Binding IsDir}">
+                              <TextBlock Text="{Binding Caret}" Classes="faint" Width="10" />
+                              <TextBlock Grid.Column="1" Text="{Binding Name}" Classes.accent="{Binding HoldsSelection}" TextTrimming="CharacterEllipsis" FontWeight="Medium" />
+                              <TextBlock Grid.Column="2" Text="{Binding Count}" Classes="caption" />
+                            </Grid>
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6" IsVisible="{Binding !IsDir}">
+                              <TextBlock Text="{Binding Kind}" Classes="faint mono" Width="14" TextAlignment="Center" />
+                              <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                              <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="5">
+                                <TextBlock Text="{Binding Plus}" Classes="plus mono" IsVisible="{Binding Plus, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                <TextBlock Text="{Binding Minus}" Classes="minus mono" IsVisible="{Binding Minus, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                <TextBlock Text="{Binding BinaryText}" Classes="faint" IsVisible="{Binding BinaryText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                              </StackPanel>
+                            </Grid>
+                            <TextBlock Text="{Binding Overlap}" FontSize="11" TextWrapping="Wrap" Classes="faint" Classes.warn="{Binding OverlapWarn}" Margin="20,0,0,0"
+                                       IsVisible="{Binding Overlap, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                          </StackPanel>
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <TextBlock Text="{Binding OmittedText}" Classes="warn" TextWrapping="Wrap" Margin="6,6" IsVisible="{Binding OmittedText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                </StackPanel>
+              </ScrollViewer>
+            </DockPanel>
+
+            <Border Grid.Column="1" Width="1" Background="{DynamicResource BorderSubtle}" />
+
+            <!-- Diff -->
+            <DockPanel Grid.Column="2">
+              <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="14,10,12,6" ColumnSpacing="8">
+                <StackPanel VerticalAlignment="Center" Spacing="1">
+                  <TextBlock Text="{Binding DiffHeader}" Classes="mono strong" TextTrimming="CharacterEllipsis" IsVisible="{Binding DiffHeader, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  <TextBlock Text="{Binding DiffNote}" Classes="muted" IsVisible="{Binding DiffNote, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                </StackPanel>
+                <Border Grid.Column="1" Classes="segmented">
+                  <StackPanel Orientation="Horizontal" Spacing="2">
+                    <Button Classes="seg" Classes.selected="{Binding IsDiffUnified}" Command="{Binding SetDiffModeCommand}" CommandParameter="unified" Padding="9,3">
+                      <StackPanel Orientation="Horizontal" Spacing="5"><ctl:Icon Data="{StaticResource IconRows}" Size="14" /><TextBlock Text="{svc:T desktop.diff.unified}" /></StackPanel>
+                    </Button>
+                    <Button Classes="seg" Classes.selected="{Binding DiffSplit}" Command="{Binding SetDiffModeCommand}" CommandParameter="split" Padding="9,3">
+                      <StackPanel Orientation="Horizontal" Spacing="5"><ctl:Icon Data="{StaticResource IconColumns}" Size="14" /><TextBlock Text="{svc:T desktop.diff.split}" /></StackPanel>
+                    </Button>
+                  </StackPanel>
+                </Border>
+              </Grid>
+              <TextBlock DockPanel.Dock="Bottom" Text="{Binding DiffTruncated}" Classes="warn" Margin="14,4" IsVisible="{Binding DiffTruncated, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              <TextBlock DockPanel.Dock="Top" Text="{Binding DiffMessage}" Classes="muted" Margin="14,6" IsVisible="{Binding DiffMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+              <Grid>
+                <ScrollViewer IsVisible="{Binding IsDiffUnified}" HorizontalScrollBarVisibility="Disabled">
+                  <ItemsControl ItemsSource="{Binding DiffRows}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:DiffRowVM">
+                        <Grid ColumnDefinitions="48,48,18,*">
+                          <Border Grid.ColumnSpan="4" IsVisible="{Binding IsAdded}" Background="{DynamicResource DiffAddBg}" />
+                          <Border Grid.ColumnSpan="4" IsVisible="{Binding IsRemoved}" Background="{DynamicResource DiffDelBg}" />
+                          <Border Grid.ColumnSpan="4" IsVisible="{Binding IsHunk}" Background="{DynamicResource DiffHunkBg}" />
+                          <TextBlock Grid.Column="0" Text="{Binding Old}" Classes="faint mono" HorizontalAlignment="Right" Margin="0,0,8,0" />
+                          <TextBlock Grid.Column="1" Text="{Binding New}" Classes="faint mono" HorizontalAlignment="Right" Margin="0,0,8,0" />
+                          <TextBlock Grid.Column="2" Text="{Binding Mark}" Classes="mono" Classes.plus="{Binding IsAdded}" Classes.minus="{Binding IsRemoved}" />
+                          <TextBlock Grid.Column="3" Text="{Binding Text}" Classes="mono" Classes.faint="{Binding IsHunk}" TextWrapping="Wrap" Margin="0,0,16,0" />
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+
+                <ScrollViewer IsVisible="{Binding DiffSplit}" HorizontalScrollBarVisibility="Disabled">
+                  <ItemsControl ItemsSource="{Binding SplitRows}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:SplitRowVM">
+                        <Panel>
+                          <Border IsVisible="{Binding IsHunk}" Background="{DynamicResource DiffHunkBg}">
+                            <TextBlock Text="{Binding Hunk}" Classes="mono faint" Margin="8,0" />
+                          </Border>
+                          <Grid ColumnDefinitions="*,1,*" IsVisible="{Binding IsLine}">
+                            <Grid ColumnDefinitions="44,*">
+                              <Border Grid.ColumnSpan="2" IsVisible="{Binding Left.IsRemoved}" Background="{DynamicResource DiffDelBg}" />
+                              <Border Grid.ColumnSpan="2" IsVisible="{Binding Left.IsEmpty}" Background="{DynamicResource SubtleBg}" />
+                              <TextBlock Text="{Binding Left.Number}" Classes="faint mono" HorizontalAlignment="Right" Margin="0,0,8,0" />
+                              <TextBlock Grid.Column="1" Text="{Binding Left.Text}" Classes="mono" TextWrapping="Wrap" />
+                            </Grid>
+                            <Border Grid.Column="1" Background="{DynamicResource BorderSubtle}" />
+                            <Grid Grid.Column="2" ColumnDefinitions="44,*">
+                              <Border Grid.ColumnSpan="2" IsVisible="{Binding Right.IsAdded}" Background="{DynamicResource DiffAddBg}" />
+                              <Border Grid.ColumnSpan="2" IsVisible="{Binding Right.IsEmpty}" Background="{DynamicResource SubtleBg}" />
+                              <TextBlock Text="{Binding Right.Number}" Classes="faint mono" HorizontalAlignment="Right" Margin="0,0,8,0" />
+                              <TextBlock Grid.Column="1" Text="{Binding Right.Text}" Classes="mono" TextWrapping="Wrap" />
+                            </Grid>
+                          </Grid>
+                        </Panel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+              </Grid>
+            </DockPanel>
+          </Grid>
+        </DockPanel>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>

@@ -3,11 +3,11 @@
     <Project Path="src/GitWorktreeMonitor.Contracts/GitWorktreeMonitor.Contracts.csproj" />
     <Project Path="src/GitWorktreeMonitor.Git/GitWorktreeMonitor.Git.csproj" />
     <Project Path="src/GitWorktreeMonitor.Core/GitWorktreeMonitor.Core.csproj" />
-    <Project Path="src/GitWorktreeMonitor.Server/GitWorktreeMonitor.Server.csproj" />
+    <Project Path="src/GitWorktreeMonitor.Desktop/GitWorktreeMonitor.Desktop.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/GitWorktreeMonitor.Git.Tests/GitWorktreeMonitor.Git.Tests.csproj" />
     <Project Path="tests/GitWorktreeMonitor.Core.Tests/GitWorktreeMonitor.Core.Tests.csproj" />
-    <Project Path="tests/GitWorktreeMonitor.Server.Tests/GitWorktreeMonitor.Server.Tests.csproj" />
+    <Project Path="tests/GitWorktreeMonitor.Desktop.Tests/GitWorktreeMonitor.Desktop.Tests.csproj" />
   </Folder>
 </Solution>

@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:svc="using:GitWorktreeMonitor.Desktop.Services"
+             xmlns:vm="using:GitWorktreeMonitor.Desktop.ViewModels"
+             xmlns:ctl="using:GitWorktreeMonitor.Desktop.Controls"
+             x:Class="GitWorktreeMonitor.Desktop.Views.AttentionBar"
+             x:DataType="vm:MainViewModel">
+  <Border Background="{DynamicResource WarnSoft}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1">
+    <StackPanel>
+      <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="20,7" CornerRadius="0" Command="{Binding ToggleAttentionCommand}">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+          <ctl:Icon Data="{StaticResource IconAlert}" Foreground="{DynamicResource Warn}" />
+          <TextBlock Grid.Column="1" Text="{Binding AttentionTitle}" Foreground="{DynamicResource Warn}" FontWeight="SemiBold" />
+          <Panel Grid.Column="2">
+            <ctl:Icon Data="{StaticResource IconChevronDown}" Size="14" Foreground="{DynamicResource Warn}" IsVisible="{Binding AttentionOpen}" />
+            <ctl:Icon Data="{StaticResource IconChevronRight}" Size="14" Foreground="{DynamicResource Warn}" IsVisible="{Binding !AttentionOpen}" />
+          </Panel>
+        </Grid>
+      </Button>
+      <ScrollViewer MaxHeight="150" IsVisible="{Binding AttentionOpen}" HorizontalScrollBarVisibility="Disabled">
+        <ItemsControl ItemsSource="{Binding AttentionItems}" Margin="14,0,14,8">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:AttentionVM">
+              <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="8,4" MinHeight="0" Command="{Binding Open}">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                  <Border Classes="chip" Classes.danger="{Binding IsRegion}" Classes.warn="{Binding IsFile}" MinWidth="64">
+                    <TextBlock Text="{Binding LevelText}" HorizontalAlignment="Center" />
+                  </Border>
+                  <TextBlock Grid.Column="1" Text="{Binding Path}" Classes="mono" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="2" Text="{Binding Names}" Classes="muted" TextTrimming="CharacterEllipsis" MaxWidth="320" VerticalAlignment="Center" />
+                </Grid>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </StackPanel>
+  </Border>
+</UserControl>

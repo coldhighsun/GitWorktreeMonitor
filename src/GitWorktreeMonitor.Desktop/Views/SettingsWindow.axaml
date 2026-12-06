@@ -1,0 +1,124 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:svc="using:GitWorktreeMonitor.Desktop.Services"
+        xmlns:vm="using:GitWorktreeMonitor.Desktop.ViewModels"
+        xmlns:ctl="using:GitWorktreeMonitor.Desktop.Controls"
+        x:Class="GitWorktreeMonitor.Desktop.Views.SettingsWindow"
+        x:DataType="vm:MainViewModel"
+        Title="{svc:T desktop.settings}" Width="760" Height="520" MinWidth="640" MinHeight="420"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <Grid ColumnDefinitions="190,*">
+    <Border Background="{DynamicResource SidebarBg}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,1,0" Padding="10,16">
+      <StackPanel Spacing="2">
+        <Button x:Name="GeneralTab" Classes="row" Classes.selected="True" Click="OnTab" Tag="general">
+          <StackPanel Orientation="Horizontal" Spacing="8"><ctl:Icon Data="{StaticResource IconSliders}" /><TextBlock Text="{svc:T desktop.settings.general}" /></StackPanel>
+        </Button>
+        <Button x:Name="MonitoringTab" Classes="row" Click="OnTab" Tag="monitoring">
+          <StackPanel Orientation="Horizontal" Spacing="8"><ctl:Icon Data="{StaticResource IconActivity}" /><TextBlock Text="{svc:T desktop.settings.monitoring}" /></StackPanel>
+        </Button>
+        <Button x:Name="NotificationsTab" Classes="row" Click="OnTab" Tag="notifications">
+          <StackPanel Orientation="Horizontal" Spacing="8"><ctl:Icon Data="{StaticResource IconBell}" /><TextBlock Text="{svc:T desktop.settings.notifications}" /></StackPanel>
+        </Button>
+        <Button x:Name="AboutTab" Classes="row" Click="OnTab" Tag="about">
+          <StackPanel Orientation="Horizontal" Spacing="8"><ctl:Icon Data="{StaticResource IconInfo}" /><TextBlock Text="{svc:T desktop.settings.about}" /></StackPanel>
+        </Button>
+      </StackPanel>
+    </Border>
+
+    <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled">
+      <Panel Margin="28,24">
+        <!-- General -->
+        <StackPanel x:Name="GeneralPage" Spacing="22" MaxWidth="460" HorizontalAlignment="Left">
+          <StackPanel Spacing="8">
+            <TextBlock Text="{svc:T desktop.language}" Classes="strong" />
+            <Border Classes="segmented" HorizontalAlignment="Left">
+              <StackPanel Orientation="Horizontal" Spacing="2">
+                <Button Classes="seg" Classes.selected="{Binding IsSimplified}" Command="{Binding SetLanguageCommand}" CommandParameter="zh" Content="简体中文" />
+                <Button Classes="seg" Classes.selected="{Binding IsTraditional}" Command="{Binding SetLanguageCommand}" CommandParameter="zhHant" Content="繁體中文" />
+                <Button Classes="seg" Classes.selected="{Binding IsEnglish}" Command="{Binding SetLanguageCommand}" CommandParameter="en" Content="English" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+          <StackPanel Spacing="8">
+            <TextBlock Text="{svc:T desktop.theme}" Classes="strong" />
+            <Border Classes="segmented" HorizontalAlignment="Left">
+              <StackPanel Orientation="Horizontal" Spacing="2">
+                <Button Classes="seg" Classes.selected="{Binding IsThemeSystem}" Command="{Binding SetThemeCommand}" CommandParameter="System">
+                  <StackPanel Orientation="Horizontal" Spacing="6"><ctl:Icon Data="{StaticResource IconMonitor}" Size="14" /><TextBlock Text="{svc:T desktop.theme.system}" /></StackPanel>
+                </Button>
+                <Button Classes="seg" Classes.selected="{Binding IsThemeLight}" Command="{Binding SetThemeCommand}" CommandParameter="Light">
+                  <StackPanel Orientation="Horizontal" Spacing="6"><ctl:Icon Data="{StaticResource IconSun}" Size="14" /><TextBlock Text="{svc:T desktop.theme.light}" /></StackPanel>
+                </Button>
+                <Button Classes="seg" Classes.selected="{Binding IsThemeDark}" Command="{Binding SetThemeCommand}" CommandParameter="Dark">
+                  <StackPanel Orientation="Horizontal" Spacing="6"><ctl:Icon Data="{StaticResource IconMoon}" Size="14" /><TextBlock Text="{svc:T desktop.theme.dark}" /></StackPanel>
+                </Button>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+          <StackPanel Spacing="4" IsVisible="{Binding CanCloseToTray}">
+            <CheckBox IsChecked="{Binding CloseToTray}" Content="{svc:T desktop.closeToTray}" />
+            <TextBlock Text="{svc:T desktop.closeToTrayHint}" Classes="caption" Margin="28,0,0,0" TextWrapping="Wrap" />
+          </StackPanel>
+        </StackPanel>
+
+        <!-- Monitoring -->
+        <StackPanel x:Name="MonitoringPage" Spacing="16" MaxWidth="460" HorizontalAlignment="Left" IsVisible="False">
+          <TextBlock Text="{svc:T desktop.settingsAutoSave}" Classes="muted" />
+          <StackPanel Spacing="4">
+            <TextBlock Text="{svc:T ui.idleMinutes}" TextWrapping="Wrap" />
+            <TextBox Text="{Binding IdleMinutes}" Width="140" HorizontalAlignment="Left" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="{svc:T ui.pollSeconds}" TextWrapping="Wrap" />
+            <TextBox Text="{Binding PollSeconds}" PlaceholderText="5" Width="140" HorizontalAlignment="Left" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="{svc:T ui.activeMinutes}" TextWrapping="Wrap" />
+            <TextBox Text="{Binding ActiveMinutes}" PlaceholderText="2" Width="140" HorizontalAlignment="Left" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="{svc:T ui.ignoredDirs}" TextWrapping="Wrap" />
+            <TextBox Text="{Binding IgnoredDirs}" AcceptsReturn="True" Height="110" FontFamily="{StaticResource MonoFont}" />
+          </StackPanel>
+          <Border Classes="chip danger" Padding="10,8" IsVisible="{Binding SettingsError, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <TextBlock Text="{Binding SettingsError}" TextWrapping="Wrap" />
+          </Border>
+        </StackPanel>
+
+        <!-- Notifications -->
+        <StackPanel x:Name="NotificationsPage" Spacing="10" MaxWidth="460" HorizontalAlignment="Left" IsVisible="False">
+          <TextBlock Text="{svc:T desktop.notificationsHint}" Classes="muted" TextWrapping="Wrap" />
+          <CheckBox IsChecked="{Binding NotifyNewCommit}" Content="{svc:T ui.pref.newCommit}" />
+          <CheckBox IsChecked="{Binding NotifyNewOverlap}" Content="{svc:T ui.pref.newOverlap}" />
+          <CheckBox IsChecked="{Binding NotifyIdle}" Content="{svc:T ui.pref.idle}" />
+        </StackPanel>
+
+        <!-- About -->
+        <StackPanel x:Name="AboutPage" Spacing="14" MaxWidth="460" HorizontalAlignment="Left" IsVisible="False">
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <Border Width="44" Height="44" CornerRadius="12" Background="{DynamicResource Accent}">
+              <ctl:Icon Data="{StaticResource IconBranch}" Size="24" Foreground="{DynamicResource OnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Text="Git Worktree Monitor" Classes="h1" />
+              <TextBlock Text="{Binding Version}" Classes="muted" />
+            </StackPanel>
+          </StackPanel>
+          <Button Classes="link" Command="{Binding OpenUpdateCommand}" HorizontalAlignment="Left" Content="{Binding UpdateText}"
+                  IsVisible="{Binding UpdateText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="16" RowSpacing="8">
+            <TextBlock Text="{svc:T ui.about.author}" Classes="muted" />
+            <TextBlock Grid.Column="1" Text="{Binding Author}" />
+            <TextBlock Grid.Row="1" Text="{svc:T ui.about.license}" Classes="muted" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding License}" />
+            <TextBlock Grid.Row="2" Text="{svc:T ui.about.repository}" Classes="muted" />
+            <Button Grid.Row="2" Grid.Column="1" Classes="link" HorizontalAlignment="Left" Content="{Binding RepositoryUrl}" Command="{Binding OpenRepositoryPageCommand}" />
+            <TextBlock Grid.Row="3" Text="{svc:T ui.about.feedback}" Classes="muted" />
+            <Button Grid.Row="3" Grid.Column="1" Classes="link" HorizontalAlignment="Left" Content="{svc:T ui.about.issues}" Command="{Binding OpenIssuesCommand}" />
+          </Grid>
+          <TextBlock Text="{Binding Copyright}" Classes="caption" />
+        </StackPanel>
+      </Panel>
+    </ScrollViewer>
+  </Grid>
+</Window>
