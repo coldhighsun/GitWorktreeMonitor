@@ -1,0 +1,95 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:svc="using:GitWorktreeMonitor.Desktop.Services"
+             xmlns:vm="using:GitWorktreeMonitor.Desktop.ViewModels"
+             xmlns:ctl="using:GitWorktreeMonitor.Desktop.Controls"
+             x:Class="GitWorktreeMonitor.Desktop.Views.GraphView"
+             x:DataType="vm:MainViewModel">
+  <UserControl.Resources>
+    <DataTemplate x:Key="MarkTemplate" x:DataType="vm:MarkVM">
+      <Panel Width="{Binding W}" Height="{Binding H}" ToolTip.Tip="{Binding Tip}">
+        <Border Classes="bar" Classes.main="{Binding Main}" Classes.guide="{Binding IsGuide}" IsVisible="{Binding IsBar}" />
+        <Ellipse Classes="mark" Classes.main="{Binding Main}" Classes.hollow="{Binding IsHollow}" IsVisible="{Binding IsDot}" />
+        <TextBlock Text="{Binding Text}" Classes="caption" IsVisible="{Binding IsText}" TextAlignment="Center" />
+      </Panel>
+    </DataTemplate>
+    <ControlTheme x:Key="MarkContainer" TargetType="ContentPresenter" x:DataType="vm:MarkVM">
+      <Setter Property="Canvas.Left" Value="{Binding X}" />
+      <Setter Property="Canvas.Top" Value="{Binding Y}" />
+    </ControlTheme>
+    <DataTemplate x:Key="ChipTemplate" x:DataType="vm:ChipVM">
+      <Button Classes.selected="{Binding IsSelected}" Command="{Binding Select}" ToolTip.Tip="{Binding Tip}" Padding="8,3" MinHeight="26" CornerRadius="13">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Ellipse Classes="dot" Classes.active="{Binding IsActive}" />
+          <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" MaxWidth="160" FontWeight="Medium" />
+          <Border Classes="chip danger" IsVisible="{Binding MissingBadge, Converter={x:Static ObjectConverters.IsNotNull}}"><TextBlock Text="{Binding MissingBadge}" /></Border>
+          <Border Classes="chip danger" IsVisible="{Binding ErrorBadge, Converter={x:Static ObjectConverters.IsNotNull}}"><TextBlock Text="{Binding ErrorBadge}" /></Border>
+          <Border Classes="chip" IsVisible="{Binding UncommittedBadge, Converter={x:Static ObjectConverters.IsNotNull}}"><TextBlock Text="{Binding UncommittedBadge}" /></Border>
+        </StackPanel>
+      </Button>
+    </DataTemplate>
+    <DataTemplate x:Key="CommitList" x:DataType="vm:RulerRowVM">
+      <StackPanel Margin="28,2,0,6" Spacing="2">
+        <Button Content="{Binding MoreText}" Command="{Binding ShowAll}" Classes="link" HorizontalAlignment="Left" IsVisible="{Binding MoreText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <ItemsControl ItemsSource="{Binding Commits}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:CommitRowVM">
+              <StackPanel Orientation="Horizontal" Spacing="10" ToolTip.Tip="{Binding Subject}">
+                <TextBlock Text="{Binding Sha}" Classes="mono accent" />
+                <TextBlock Text="{Binding Subject}" TextTrimming="CharacterEllipsis" MaxWidth="520" />
+                <TextBlock Text="{Binding Time.Text}" Classes="faint" />
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <ScrollViewer HorizontalScrollBarVisibility="Auto">
+    <StackPanel Spacing="8" Margin="20,16,20,20">
+      <TextBlock Text="{Binding RulerMessage}" Classes="muted" IsVisible="{Binding RulerMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      <ItemsControl ItemsSource="{Binding RulerRows}">
+        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:RulerRowVM">
+            <Border Classes="card" Padding="12,8">
+              <StackPanel>
+                <ContentControl Content="{Binding}" IsVisible="{Binding ShowAbove}" ContentTemplate="{StaticResource CommitList}" />
+                <ItemsControl ItemsSource="{Binding Gaps}" IsVisible="{Binding IsBase}" Margin="300,0,0,0" Height="16" ItemTemplate="{StaticResource MarkTemplate}" ItemContainerTheme="{StaticResource MarkContainer}">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><Canvas /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                </ItemsControl>
+                <Grid ColumnDefinitions="24,240,260,Auto">
+                  <Button Grid.Column="0" Classes="icon" Width="22" Height="22" Padding="0" Content="{Binding Glyph}" Command="{Binding Toggle}" IsVisible="{Binding CanToggle}" ToolTip.Tip="{svc:T ui.toggleCommits}" />
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                    <TextBlock Text="{Binding BaseName}" Classes="strong accent mono" VerticalAlignment="Center" IsVisible="{Binding IsBase}" />
+                    <ItemsControl ItemsSource="{Binding Chips}" ItemTemplate="{StaticResource ChipTemplate}">
+                      <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                  </StackPanel>
+                  <ItemsControl Grid.Column="2" ItemsSource="{Binding Status}" VerticalAlignment="Center">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:StatusPart">
+                        <TextBlock Text="{Binding Text}" Margin="0,0,10,0" ToolTip.Tip="{Binding Tip}"
+                                   Classes.plus="{Binding Plus}" Classes.minus="{Binding Minus}" Classes.faint="{Binding Muted}" Classes.warn="{Binding Warn}" Classes.accent="{Binding Accent}" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <ItemsControl Grid.Column="3" ItemsSource="{Binding Marks}" Width="{Binding TrackWidth}" Height="28" ItemTemplate="{StaticResource MarkTemplate}" ItemContainerTheme="{StaticResource MarkContainer}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><Canvas /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  </ItemsControl>
+                </Grid>
+                <ContentControl Content="{Binding}" IsVisible="{Binding ShowBelow}" ContentTemplate="{StaticResource CommitList}" />
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBlock Text="{Binding RulerUnrelatedMessage}" Classes="muted" TextWrapping="Wrap" Margin="0,8,0,0" IsVisible="{Binding RulerUnrelatedMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      <ItemsControl ItemsSource="{Binding RulerUnrelated}" ItemTemplate="{StaticResource ChipTemplate}">
+        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+      </ItemsControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

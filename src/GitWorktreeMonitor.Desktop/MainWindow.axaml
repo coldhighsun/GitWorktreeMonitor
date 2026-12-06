@@ -1,0 +1,157 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:svc="using:GitWorktreeMonitor.Desktop.Services"
+        xmlns:vm="using:GitWorktreeMonitor.Desktop.ViewModels"
+        xmlns:ctl="using:GitWorktreeMonitor.Desktop.Controls"
+        xmlns:views="using:GitWorktreeMonitor.Desktop.Views"
+        x:Class="GitWorktreeMonitor.Desktop.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="Git Worktree Monitor" MinWidth="900" MinHeight="580"
+        DragDrop.AllowDrop="True">
+  <Grid ColumnDefinitions="236,*">
+
+    <!-- Sidebar -->
+    <Border Grid.Column="0" Background="{DynamicResource SidebarBg}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,1,0">
+      <DockPanel Margin="10,14,10,12">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="8,0,0,14">
+          <Border Width="26" Height="26" CornerRadius="8" Background="{DynamicResource Accent}">
+            <ctl:Icon Data="{StaticResource IconBranch}" Size="15" Foreground="{DynamicResource OnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <TextBlock Text="Worktree Monitor" Classes="title" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <StackPanel DockPanel.Dock="Bottom" Spacing="2" Margin="0,8,0,0">
+          <Button Classes="link" Command="{Binding OpenUpdateCommand}" Margin="8,0,8,6" HorizontalAlignment="Left"
+                  IsVisible="{Binding UpdateText, Converter={x:Static ObjectConverters.IsNotNull}}" ToolTip.Tip="{Binding UpdateText}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <ctl:Icon Data="{StaticResource IconDownload}" Size="14" />
+              <TextBlock Text="{svc:T desktop.updateShort}" />
+            </StackPanel>
+          </Button>
+          <Button Classes="ghost" Command="{Binding OpenAddRepositoryCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="10,6">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <ctl:Icon Data="{StaticResource IconPlus}" />
+              <TextBlock Text="{svc:T ui.addRepository}" />
+            </StackPanel>
+          </Button>
+          <Button Classes="ghost" Command="{Binding OpenSettingsCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="10,6">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <ctl:Icon Data="{StaticResource IconSliders}" />
+              <TextBlock Text="{svc:T desktop.settings}" />
+              <TextBlock Text="{Binding Version}" Classes="caption" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+
+        <TextBlock DockPanel.Dock="Top" Text="{svc:T desktop.sidebar.repositories}" Classes="section" Margin="10,0,0,6" />
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <ItemsControl ItemsSource="{Binding Repos}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:RepoItem">
+                <Button Classes="row" Classes.selected="{Binding IsSelected}" Command="{Binding Select}" ToolTip.Tip="{Binding Path}">
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                    <Ellipse Classes="dot" Classes.active="{Binding IsActive}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" FontWeight="Medium" />
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                      <Border Classes="chip warn" Classes.danger="{Binding OverlapBad}" IsVisible="{Binding OverlapText, Converter={x:Static ObjectConverters.IsNotNull}}" ToolTip.Tip="{Binding OverlapTip}">
+                        <TextBlock Text="{Binding OverlapText}" />
+                      </Border>
+                      <Border Classes="chip danger" IsVisible="{Binding ErrorText, Converter={x:Static ObjectConverters.IsNotNull}}" ToolTip.Tip="{Binding ErrorTip}">
+                        <TextBlock Text="{Binding ErrorText}" />
+                      </Border>
+                    </StackPanel>
+                  </Grid>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+    </Border>
+
+    <!-- Main area -->
+    <Grid Grid.Column="1">
+      <views:WelcomeView IsVisible="{Binding !HasRepos}" />
+
+      <DockPanel IsVisible="{Binding HasRepos}">
+        <!-- Repository header -->
+        <Border DockPanel.Dock="Top" Padding="20,12,20,10" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+              <TextBlock Text="{Binding RepoName}" Classes="h1" VerticalAlignment="Center" />
+              <Button Classes="ghost" Padding="8,3" MinHeight="26" VerticalAlignment="Center" CornerRadius="13" BorderBrush="{DynamicResource BorderSubtle}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <ctl:Icon Data="{StaticResource IconBranch}" Size="14" Foreground="{DynamicResource TextSecondary}" />
+                  <TextBlock Text="{Binding BaseChipText}" Classes="mono" Classes.warn="{Binding BaseChipWarn}" VerticalAlignment="Center" />
+                  <ctl:Icon Data="{StaticResource IconChevronDown}" Size="12" Foreground="{DynamicResource TextTertiary}" />
+                </StackPanel>
+                <Button.Flyout>
+                  <Flyout Placement="BottomEdgeAlignedLeft">
+                    <StackPanel Width="320" Spacing="8">
+                      <TextBlock Text="{svc:T ui.baseBranch}" Classes="strong" />
+                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBox Text="{Binding BaseBranchText}" PlaceholderText="{svc:T ui.basePlaceholder}" />
+                        <Button Grid.Column="1" Classes="primary" Content="{Binding ApplyButtonText}" Command="{Binding ApplyBaseCommand}" />
+                      </Grid>
+                      <TextBlock Text="{Binding BaseRemoteText}" TextWrapping="Wrap" Classes="muted" Classes.warn="{Binding BaseRemoteWarn}"
+                                 IsVisible="{Binding BaseRemoteText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                      <TextBlock Text="{Binding RepoError}" Classes="danger" TextWrapping="Wrap" IsVisible="{Binding RepoError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                      <Border Classes="divider" Height="1" Margin="0,2" />
+                      <CheckBox IsChecked="{Binding MuteRepo}" Content="{svc:T ui.muteRepo}" />
+                      <Button Classes="ghost danger" Command="{Binding RemoveRepositoryCommand}" HorizontalAlignment="Left" Padding="8,4">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <ctl:Icon Data="{StaticResource IconTrash}" />
+                          <TextBlock Text="{svc:T ui.removeRepository}" />
+                        </StackPanel>
+                      </Button>
+                    </StackPanel>
+                  </Flyout>
+                </Button.Flyout>
+              </Button>
+            </StackPanel>
+
+            <Border Grid.Column="1" Classes="segmented" VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal" Spacing="2">
+                <Button Classes="seg" Classes.selected="{Binding IsWorktreesView}" Command="{Binding SetViewCommand}" CommandParameter="worktrees">
+                  <StackPanel Orientation="Horizontal" Spacing="6"><ctl:Icon Data="{StaticResource IconFolder}" Size="14" /><TextBlock Text="{svc:T desktop.view.worktrees}" /></StackPanel>
+                </Button>
+                <Button Classes="seg" Classes.selected="{Binding IsGraphView}" Command="{Binding SetViewCommand}" CommandParameter="graph">
+                  <StackPanel Orientation="Horizontal" Spacing="6"><ctl:Icon Data="{StaticResource IconLanes}" Size="14" /><TextBlock Text="{svc:T desktop.view.graph}" /></StackPanel>
+                </Button>
+                <Button Classes="seg" Classes.selected="{Binding IsActivityView}" Command="{Binding SetViewCommand}" CommandParameter="activity">
+                  <StackPanel Orientation="Horizontal" Spacing="6"><ctl:Icon Data="{StaticResource IconActivity}" Size="14" /><TextBlock Text="{svc:T desktop.view.activity}" /></StackPanel>
+                </Button>
+              </StackPanel>
+            </Border>
+          </Grid>
+        </Border>
+
+        <!-- Repository error -->
+        <Border DockPanel.Dock="Top" Classes="chip danger" CornerRadius="0" Padding="20,8" IsVisible="{Binding RepoBanner, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <ctl:Icon Data="{StaticResource IconAlert}" />
+            <TextBlock Text="{Binding RepoBanner}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+
+        <views:AttentionBar DockPanel.Dock="Top" IsVisible="{Binding HasAttention}" />
+
+        <Grid>
+          <views:WorktreesView IsVisible="{Binding IsWorktreesView}" x:Name="Worktrees" />
+          <views:GraphView IsVisible="{Binding IsGraphView}" />
+          <views:ActivityView IsVisible="{Binding IsActivityView}" />
+        </Grid>
+      </DockPanel>
+
+      <!-- Shown while a folder is dragged over the window -->
+      <Border x:Name="DropOverlay" IsVisible="False" IsHitTestVisible="False" Background="{DynamicResource DropOverlay}" Margin="12" CornerRadius="16"
+              BorderBrush="{DynamicResource Accent}" BorderThickness="2">
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
+          <ctl:Icon Data="{StaticResource IconFolder}" Size="40" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" />
+          <TextBlock Text="{svc:T desktop.dropHere}" Classes="title" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Border>
+    </Grid>
+  </Grid>
+</Window>
