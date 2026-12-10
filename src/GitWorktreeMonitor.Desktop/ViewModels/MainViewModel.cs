@@ -64,6 +64,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _rulerBuilder = new RulerBuilder(_l, _openRows, _fullLists, _clocks);
         _hideUnchanged = prefs.HideUnchanged;
         _treeView = prefs.TreeView;
+        _sidebarOpen = prefs.SidebarOpen;
         _view = prefs.View is "graph" or "activity" ? prefs.View : "worktrees";
         _diffSplit = prefs.DiffSplit;
         _closeToTray = prefs.CloseToTray;
@@ -343,6 +344,50 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     private bool _hasRepos;
+
+    /// <summary>
+    /// Whether the sidebar is wide, with names and texts; otherwise it is a narrow strip of icons. Remembered between runs.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSidebarCollapsed))]
+    [NotifyPropertyChangedFor(nameof(SidebarWidth))]
+    private bool _sidebarOpen = true;
+
+    /// <summary>
+    /// Whether the sidebar is the narrow strip.
+    /// </summary>
+    public bool IsSidebarCollapsed => !SidebarOpen;
+
+    /// <summary>
+    /// The width of the sidebar.
+    /// </summary>
+    public double SidebarWidth => SidebarOpen ? ExpandedSidebarWidth : CollapsedSidebarWidth;
+
+    /// <summary>
+    /// The width of the sidebar with names and texts.
+    /// </summary>
+    public const double ExpandedSidebarWidth = 236;
+
+    /// <summary>
+    /// The width of the sidebar as a narrow strip of icons.
+    /// </summary>
+    public const double CollapsedSidebarWidth = 56;
+
+    /// <summary>
+    /// Saves the choice of showing or hiding the repository list.
+    /// </summary>
+    /// <param name="value">The new choice.</param>
+    partial void OnSidebarOpenChanged(bool value)
+    {
+        _prefs.SidebarOpen = value;
+        _store.Save(_prefs);
+    }
+
+    /// <summary>
+    /// Shows the repository list when hidden, and hides it when shown.
+    /// </summary>
+    [RelayCommand]
+    private void ToggleSidebar() => SidebarOpen = !SidebarOpen;
 
     [ObservableProperty]
     private bool _hasRepo;
@@ -1576,13 +1621,53 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private CancellationTokenSource? _saveDelay;
     private bool _savePending;
 
-    /// <summary>Saves changes that are still waiting for the pause after typing; call it before the program ends.</summary>
+    // The update of the monitor that a save is waiting for; a flush at the end of the program waits for it too
+    private Task _updateTask = Task.CompletedTask;
+
+    /// <summary>
+    /// How long the end of the program waits for the settings to be saved.
+    /// </summary>
+    public TimeSpan FlushTimeout { get; set; } = TimeSpan.FromSeconds(3);
+
+    /// <summary>
+    /// Saves changes that are still waiting for the pause after typing, and waits for a save that is already running;
+    /// call it before the program ends. It never throws: a value the monitor rejects, or a save that takes too long, is dropped
+    /// because the program is ending and no field is left to show the problem in.
+    /// </summary>
     public void FlushSettings()
     {
         _saveDelay?.Cancel();
-        if (_savePending)
-            SaveSettingsCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+
+        // Waiting on the window's thread for work that resumes on that thread would never end, so the monitor is called from the thread pool
+        WaitForSave(_updateTask);
+        if (!_savePending)
+            return;
+
+        _savePending = false;
+        var updated = UpdatedSettings(IdleMinutes, PollSeconds, ActiveMinutes, IgnoredDirs);
+        WaitForSave(Task.Run(() => _monitor.UpdateSettingsAsync(updated)));
     }
+
+    // Waits for a save; a save that fails or takes too long is not worth stopping the program for
+    private void WaitForSave(Task save)
+    {
+        try
+        {
+            save.Wait(FlushTimeout);
+        }
+        catch (AggregateException e) when (e.InnerExceptions.All(inner => IsExpected(inner) || inner is ObjectDisposedException or OperationCanceledException))
+        {
+        }
+    }
+
+    // The settings the fields of the settings page stand for
+    private MonitorSettings UpdatedSettings(string idle, string poll, string active, string dirs) => _settings with
+    {
+        IdleMinutes = NumberOrNull(idle) ?? 0,
+        PollSeconds = NumberOrNull(poll),
+        ActiveMinutes = NumberOrNull(active),
+        IgnoredDirectories = dirs.Split('\n'),
+    };
 
     partial void OnIdleMinutesChanged(string value) => ScheduleSave();
 
@@ -1651,16 +1736,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             _settingsError = null;
             _savePending = false;
             var (sentIdle, sentPoll, sentActive, sentDirs) = (IdleMinutes, PollSeconds, ActiveMinutes, IgnoredDirs);
-            var updated = _settings with
-            {
-                IdleMinutes = NumberOrNull(sentIdle) ?? 0,
-                PollSeconds = NumberOrNull(sentPoll),
-                ActiveMinutes = NumberOrNull(sentActive),
-                IgnoredDirectories = sentDirs.Split('\n'),
-            };
+            var updated = UpdatedSettings(sentIdle, sentPoll, sentActive, sentDirs);
             try
             {
-                await _monitor.UpdateSettingsAsync(updated);
+                var update = _monitor.UpdateSettingsAsync(updated);
+                _updateTask = update;
+                await update;
                 _settings = _monitor.GetSettings();
                 // The user may have typed on while the save ran, so a field is only rewritten when it still holds what was
                 // sent and the saved value means something else (the text is not reformatted otherwise, which would move the caret)

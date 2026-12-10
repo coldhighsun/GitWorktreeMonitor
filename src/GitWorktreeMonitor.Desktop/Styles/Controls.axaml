@@ -147,6 +147,31 @@
   <Style Selector="Ellipse.dot.active"><Setter Property="Fill" Value="{DynamicResource Success}" /></Style>
   <Style Selector="Ellipse.dot.broken"><Setter Property="Fill" Value="{DynamicResource Danger}" /></Style>
 
+  <!-- Sidebar: wide with texts, or a narrow strip of icons (classes "exp" show only when wide, "cmp" only when narrow) -->
+  <Style Selector="Border.sidebar.collapsed :is(Control).exp"><Setter Property="IsVisible" Value="False" /></Style>
+  <Style Selector="Border.sidebar:not(.collapsed) :is(Control).cmp"><Setter Property="IsVisible" Value="False" /></Style>
+  <Style Selector="Button.nav">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="Padding" Value="10,6" />
+  </Style>
+  <Style Selector="Border.sidebar.collapsed Button.nav"><Setter Property="HorizontalContentAlignment" Value="Center" /></Style>
+  <Style Selector="Border.sidebar.collapsed Button.toggle"><Setter Property="HorizontalAlignment" Value="Center" /></Style>
+  <Style Selector="Border.sidebar.collapsed Button.update">
+    <Setter Property="Margin" Value="0,0,0,6" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.sidebar.collapsed Button.repo">
+    <Setter Property="Padding" Value="0,6" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Ellipse.alertdot">
+    <Setter Property="Width" Value="9" />
+    <Setter Property="Height" Value="9" />
+    <Setter Property="Fill" Value="{DynamicResource Warn}" />
+  </Style>
+  <Style Selector="Ellipse.alertdot.bad"><Setter Property="Fill" Value="{DynamicResource Danger}" /></Style>
+
   <!-- Inputs -->
   <Style Selector="TextBox">
     <Setter Property="Background" Value="{DynamicResource PanelBg}" />
@@ -156,6 +181,10 @@
     <Setter Property="Padding" Value="10,6" />
     <Setter Property="MinHeight" Value="32" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBox.multiline">
+    <Setter Property="Padding" Value="10,4" />
+    <Setter Property="VerticalContentAlignment" Value="Top" />
   </Style>
   <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
     <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />

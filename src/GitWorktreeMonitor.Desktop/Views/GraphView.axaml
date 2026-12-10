@@ -21,7 +21,7 @@
       <Button Classes.selected="{Binding IsSelected}" Command="{Binding Select}" ToolTip.Tip="{Binding Tip}" Padding="8,3" MinHeight="26" CornerRadius="13">
         <StackPanel Orientation="Horizontal" Spacing="6">
           <Ellipse Classes="dot" Classes.active="{Binding IsActive}" />
-          <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" MaxWidth="160" FontWeight="Medium" />
+          <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" MaxWidth="120" FontWeight="Medium" />
           <Border Classes="chip danger" IsVisible="{Binding MissingBadge, Converter={x:Static ObjectConverters.IsNotNull}}"><TextBlock Text="{Binding MissingBadge}" /></Border>
           <Border Classes="chip danger" IsVisible="{Binding ErrorBadge, Converter={x:Static ObjectConverters.IsNotNull}}"><TextBlock Text="{Binding ErrorBadge}" /></Border>
           <Border Classes="chip" IsVisible="{Binding UncommittedBadge, Converter={x:Static ObjectConverters.IsNotNull}}"><TextBlock Text="{Binding UncommittedBadge}" /></Border>
@@ -61,12 +61,13 @@
                 </ItemsControl>
                 <Grid ColumnDefinitions="24,240,260,Auto">
                   <Button Grid.Column="0" Classes="icon" Width="22" Height="22" Padding="0" Content="{Binding Glyph}" Command="{Binding Toggle}" IsVisible="{Binding CanToggle}" ToolTip.Tip="{svc:T ui.toggleCommits}" />
-                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                    <TextBlock Text="{Binding BaseName}" Classes="strong accent mono" VerticalAlignment="Center" IsVisible="{Binding IsBase}" />
-                    <ItemsControl ItemsSource="{Binding Chips}" ItemTemplate="{StaticResource ChipTemplate}">
-                      <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  <Grid Grid.Column="1" ColumnDefinitions="Auto,*" ClipToBounds="True" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding BaseName}" Classes="strong accent mono" VerticalAlignment="Center" IsVisible="{Binding IsBase}"
+                               Margin="0,0,6,0" MaxWidth="100" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding BaseName}" />
+                    <ItemsControl Grid.Column="1" ItemsSource="{Binding Chips}" ItemTemplate="{StaticResource ChipTemplate}">
+                      <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal" ItemSpacing="4" LineSpacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     </ItemsControl>
-                  </StackPanel>
+                  </Grid>
                   <ItemsControl Grid.Column="2" ItemsSource="{Binding Status}" VerticalAlignment="Center">
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
@@ -76,7 +77,7 @@
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
-                  <ItemsControl Grid.Column="3" ItemsSource="{Binding Marks}" Width="{Binding TrackWidth}" Height="28" ItemTemplate="{StaticResource MarkTemplate}" ItemContainerTheme="{StaticResource MarkContainer}">
+                  <ItemsControl Grid.Column="3" ItemsSource="{Binding Marks}" Width="{Binding TrackWidth}" Height="28" VerticalAlignment="Center" ItemTemplate="{StaticResource MarkTemplate}" ItemContainerTheme="{StaticResource MarkContainer}">
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><Canvas /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                   </ItemsControl>
                 </Grid>

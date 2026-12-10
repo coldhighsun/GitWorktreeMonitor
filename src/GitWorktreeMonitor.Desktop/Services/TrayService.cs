@@ -52,7 +52,7 @@ public sealed class TrayService : IDisposable
 
         var l = Localizer.Instance;
         _shown = state;
-        _icon.Icon = state.Alert ? _alertIcon ??= AppIcon.Create(true) : _normalIcon ??= AppIcon.Create(false);
+        _icon.Icon = state.Alert ? _alertIcon ??= AppIcon.Create(true) : _normalIcon ??= AppIcon.Shared;
         _icon.ToolTipText = state.Tooltip(l);
 
         // The native menu is created once; later updates only change the texts of its items
