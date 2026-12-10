@@ -10,7 +10,11 @@ namespace GitWorktreeMonitor.Desktop.Views;
 public sealed partial class AddRepositoryWindow : Window
 {
     /// <summary>Creates the dialog.</summary>
-    public AddRepositoryWindow() => InitializeComponent();
+    public AddRepositoryWindow()
+    {
+        InitializeComponent();
+        Icon = AppIcon.Shared;
+    }
 
     /// <inheritdoc />
     protected override void OnOpened(EventArgs e)

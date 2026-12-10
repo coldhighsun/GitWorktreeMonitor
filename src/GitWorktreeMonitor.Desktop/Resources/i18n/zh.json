@@ -129,7 +129,7 @@
   "settings.activeRange": "“活跃”时长需在 {min} 到 {max} 分钟之间。",
   "settings.ignoredInvalid": "“{name}”不是目录名：只能写单个目录名，不能含路径分隔符或通配符。",
   "settings.ignoredTooMany": "忽略的目录最多 {max} 个。",
-  "ui.pollSeconds": "轮询间隔（秒，留空为 5）",
+  "ui.pollSeconds": "轮询间隔（秒，留空为 60）",
   "ui.activeMinutes": "“活跃”时长（分钟，留空为 2）",
   "ui.ignoredDirs": "忽略这些目录里的文件变动（每行一个目录名）",
   "ui.muteRepo": "不再通知此仓库",
@@ -194,6 +194,7 @@
   "desktop.tray.tip": "{repos} 个仓库，{overlaps} 个重叠",
   "desktop.alreadyRunning": "Git Worktree Monitor 已在运行。",
   "desktop.sidebar.repositories": "仓库",
+  "desktop.sidebar.toggle": "显示或隐藏仓库列表（Ctrl+B）",
   "desktop.updateShort": "有新版本",
   "desktop.cleanupUnsafe": "无法复制：名称含有控制字符，无法安全引用"
 }

@@ -130,12 +130,13 @@ public sealed class ShellLogicTests
         try
         {
             var store = new UiPrefsStore(dir);
-            store.Save(new UiPrefs { View = "graph", DiffSplit = true, CloseToTray = false, ListWidth = 411 });
+            store.Save(new UiPrefs { View = "graph", DiffSplit = true, CloseToTray = false, ListWidth = 411, FileListWidth = 377 });
             var loaded = store.Load();
             Assert.Equal("graph", loaded.View);
             Assert.True(loaded.DiffSplit);
             Assert.False(loaded.CloseToTray);
             Assert.Equal(411, loaded.ListWidth);
+            Assert.Equal(377, loaded.FileListWidth);
         }
         finally
         {
@@ -236,6 +237,37 @@ public sealed class SettingsAndPrefsTests : IAsyncLifetime
         await vm.SaveSettingsCommand.ExecuteAsync(null);
         Assert.Equal("node_modules\n", vm.IgnoredDirs);
         Assert.Contains("node_modules", _fixture.Monitor.GetSettings().IgnoredDirectories);
+    }
+
+    [Fact]
+    public void FlushSettings_RejectedValue_DoesNotThrowAndKeepsTheOldSetting()
+    {
+        var vm = _fixture.CreateViewModel();
+        vm.SettingsDelay = TimeSpan.FromHours(1);
+        var before = _fixture.Monitor.GetSettings().PollSeconds;
+        vm.PollSeconds = "1";
+
+        var exception = Record.Exception(vm.FlushSettings);
+
+        Assert.Null(exception);
+        Assert.Equal(before, _fixture.Monitor.GetSettings().PollSeconds);
+        vm.Dispose();
+    }
+
+    [Fact]
+    public async Task FlushSettings_SaveAlreadyRunning_DoesNotThrowAndTheSaveStands()
+    {
+        var vm = _fixture.CreateViewModel();
+        vm.SettingsDelay = TimeSpan.FromHours(1);
+        vm.PollSeconds = "19";
+        var save = vm.SaveSettingsCommand.ExecuteAsync(null);
+
+        var exception = Record.Exception(vm.FlushSettings);
+        await save;
+
+        Assert.Null(exception);
+        Assert.Equal(19, _fixture.Monitor.GetSettings().PollSeconds);
+        vm.Dispose();
     }
 
     [Fact]

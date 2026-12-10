@@ -70,7 +70,7 @@
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="{svc:T ui.pollSeconds}" TextWrapping="Wrap" />
-            <TextBox Text="{Binding PollSeconds}" PlaceholderText="5" Width="140" HorizontalAlignment="Left" />
+            <TextBox Text="{Binding PollSeconds}" PlaceholderText="60" Width="140" HorizontalAlignment="Left" />
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="{svc:T ui.activeMinutes}" TextWrapping="Wrap" />
@@ -78,7 +78,7 @@
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="{svc:T ui.ignoredDirs}" TextWrapping="Wrap" />
-            <TextBox Text="{Binding IgnoredDirs}" AcceptsReturn="True" Height="110" FontFamily="{StaticResource MonoFont}" />
+            <TextBox Classes="multiline" Text="{Binding IgnoredDirs}" AcceptsReturn="True" Height="110" FontFamily="{StaticResource MonoFont}" />
           </StackPanel>
           <Border Classes="chip danger" Padding="10,8" IsVisible="{Binding SettingsError, Converter={x:Static ObjectConverters.IsNotNull}}">
             <TextBlock Text="{Binding SettingsError}" TextWrapping="Wrap" />

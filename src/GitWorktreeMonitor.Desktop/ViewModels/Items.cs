@@ -45,6 +45,26 @@ public sealed class RepoItem
     /// <summary>Path, as tooltip.</summary>
     public required string Path { get; init; }
 
+    /// <summary>
+    /// The first letter of the name in upper case, shown when the sidebar is narrow.
+    /// </summary>
+    public string Initial => string.IsNullOrWhiteSpace(Name) ? "?" : System.Globalization.StringInfo.GetNextTextElement(Name.Trim()).ToUpperInvariant();
+
+    /// <summary>
+    /// Name and path, as tooltip.
+    /// </summary>
+    public string NameAndPath => $"{Name}\n{Path}";
+
+    /// <summary>
+    /// Whether the overlap or the error badge exists, which the narrow sidebar shows as a dot.
+    /// </summary>
+    public bool HasAlert => OverlapText is not null || ErrorText is not null;
+
+    /// <summary>
+    /// Whether the narrow sidebar paints the dot red.
+    /// </summary>
+    public bool AlertBad => OverlapBad || ErrorText is not null;
+
     /// <summary>Whether a worktree changed recently.</summary>
     public bool IsActive { get; init; }
 

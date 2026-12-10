@@ -129,7 +129,7 @@
   "settings.activeRange": "The active time must be between {min} and {max} minutes.",
   "settings.ignoredInvalid": "\"{name}\" is not a directory name: use a single name, without path separators or wildcards.",
   "settings.ignoredTooMany": "At most {max} directories can be ignored.",
-  "ui.pollSeconds": "Polling interval (seconds, empty for 5)",
+  "ui.pollSeconds": "Polling interval (seconds, empty for 60)",
   "ui.activeMinutes": "Active for (minutes, empty for 2)",
   "ui.ignoredDirs": "Ignore file changes inside these directories (one name per line)",
   "ui.muteRepo": "Mute notifications for this repository",
@@ -194,6 +194,7 @@
   "desktop.tray.tip": "{plural:repos:repo}, {overlaps} overlapping",
   "desktop.alreadyRunning": "Git Worktree Monitor is already running.",
   "desktop.sidebar.repositories": "Repositories",
+  "desktop.sidebar.toggle": "Show or hide the repository list (Ctrl+B)",
   "desktop.updateShort": "Update available",
   "desktop.cleanupUnsafe": "Not copied: a name holds a control character and cannot be quoted safely"
 }

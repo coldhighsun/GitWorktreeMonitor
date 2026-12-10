@@ -62,8 +62,18 @@ public sealed class UiPrefs
     /// <summary>Repositories whose notifications are off.</summary>
     public List<string> MutedRepos { get; set; } = [];
 
+    /// <summary>
+    /// Show the repository list wide, with names; otherwise it is a narrow strip of icons.
+    /// </summary>
+    public bool SidebarOpen { get; set; } = true;
+
     /// <summary>Width of the worktree list.</summary>
     public double ListWidth { get; set; } = 320;
+
+    /// <summary>
+    /// Width of the file list next to the diff.
+    /// </summary>
+    public double FileListWidth { get; set; } = 300;
 
     /// <summary>Window width.</summary>
     public double WindowWidth { get; set; } = 1360;

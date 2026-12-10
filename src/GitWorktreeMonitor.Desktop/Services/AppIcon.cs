@@ -11,6 +11,13 @@ public static class AppIcon
     private static readonly IBrush Accent = new SolidColorBrush(Color.Parse("#4F46E5"));
     private static readonly IBrush Alert = new SolidColorBrush(Color.Parse("#EF4444"));
 
+    private static WindowIcon? _shared;
+
+    /// <summary>
+    /// The shared normal icon of the program, drawn once and used by every window.
+    /// </summary>
+    public static WindowIcon Shared => _shared ??= Create(false);
+
     /// <summary>The icon of the program; with a red dot when <paramref name="alert"/> is set.</summary>
     public static WindowIcon Create(bool alert, int size = 64)
     {

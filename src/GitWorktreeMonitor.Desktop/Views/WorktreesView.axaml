@@ -41,17 +41,16 @@
                   <Grid ColumnDefinitions="Auto,*" ColumnSpacing="9">
                     <Ellipse Classes="dot" Classes.active="{Binding IsActive}" Classes.broken="{Binding IsBroken}" VerticalAlignment="Top" Margin="0,6,0,0" />
                     <StackPanel Grid.Column="1" Spacing="3">
-                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                          <TextBlock Text="{Binding Label}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="150" />
-                          <Border Classes="chip" IsVisible="{Binding MainBadge, Converter={x:Static ObjectConverters.IsNotNull}}" VerticalAlignment="Center"><TextBlock Text="{Binding MainBadge}" /></Border>
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
-                          <Border Classes="chip warn" Classes.danger="{Binding OverlapBad}" IsVisible="{Binding OverlapText, Converter={x:Static ObjectConverters.IsNotNull}}" ToolTip.Tip="{Binding OverlapTip}">
-                            <TextBlock Text="{Binding OverlapText}" />
-                          </Border>
-                        </StackPanel>
-                      </Grid>
+                      <!-- The overlap badge keeps its size at the right; the name takes what is left and is cut with an ellipsis only when it does not fit, the main badge follows the name -->
+                      <DockPanel LastChildFill="False">
+                        <Border DockPanel.Dock="Right" Classes="chip warn" Classes.danger="{Binding OverlapBad}" Margin="6,0,0,0" VerticalAlignment="Center"
+                                IsVisible="{Binding OverlapText, Converter={x:Static ObjectConverters.IsNotNull}}" ToolTip.Tip="{Binding OverlapTip}">
+                          <TextBlock Text="{Binding OverlapText}" />
+                        </Border>
+                        <TextBlock DockPanel.Dock="Left" Text="{Binding Label}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Label}" />
+                        <Border DockPanel.Dock="Left" Classes="chip" Margin="6,0,0,0" VerticalAlignment="Center"
+                                IsVisible="{Binding MainBadge, Converter={x:Static ObjectConverters.IsNotNull}}"><TextBlock Text="{Binding MainBadge}" /></Border>
+                      </DockPanel>
                       <StackPanel Orientation="Horizontal" Spacing="8">
                         <TextBlock Text="{Binding Added}" Classes="plus mono" IsVisible="{Binding Added, Converter={x:Static ObjectConverters.IsNotNull}}" />
                         <TextBlock Text="{Binding Removed}" Classes="minus mono" IsVisible="{Binding Removed, Converter={x:Static ObjectConverters.IsNotNull}}" />
@@ -145,8 +144,13 @@
           </Border>
 
           <!-- Files and diff -->
-          <Grid ColumnDefinitions="300,Auto,*">
-            <DockPanel Grid.Column="0">
+          <Grid x:Name="FilesColumns">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="300" MinWidth="200" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" MinWidth="280" />
+            </Grid.ColumnDefinitions>
+            <DockPanel Grid.Column="0" ClipToBounds="True">
               <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="12,10,12,8">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
                   <Border Classes="segmented">
@@ -212,7 +216,9 @@
               </ScrollViewer>
             </DockPanel>
 
-            <Border Grid.Column="1" Width="1" Background="{DynamicResource BorderSubtle}" />
+            <!-- The line between the files and the diff; dragging it changes the width of the file list -->
+            <Border Grid.Column="1" Width="1" Margin="2,0" Background="{DynamicResource BorderSubtle}" IsHitTestVisible="False" />
+            <GridSplitter Grid.Column="1" Width="5" Background="Transparent" ResizeDirection="Columns" />
 
             <!-- Diff -->
             <DockPanel Grid.Column="2">

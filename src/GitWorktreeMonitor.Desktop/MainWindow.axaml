@@ -8,60 +8,73 @@
         x:DataType="vm:MainViewModel"
         Title="Git Worktree Monitor" MinWidth="900" MinHeight="580"
         DragDrop.AllowDrop="True">
-  <Grid ColumnDefinitions="236,*">
+  <Window.KeyBindings>
+    <KeyBinding Gesture="Ctrl+B" Command="{Binding ToggleSidebarCommand}" />
+  </Window.KeyBindings>
+  <Grid ColumnDefinitions="Auto,*">
 
     <!-- Sidebar -->
-    <Border Grid.Column="0" Background="{DynamicResource SidebarBg}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,1,0">
+    <Border Grid.Column="0" Width="{Binding SidebarWidth}" Classes="sidebar" Classes.collapsed="{Binding IsSidebarCollapsed}"
+            Background="{DynamicResource SidebarBg}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,1,0">
       <DockPanel Margin="10,14,10,12">
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="8,0,0,14">
-          <Border Width="26" Height="26" CornerRadius="8" Background="{DynamicResource Accent}">
-            <ctl:Icon Data="{StaticResource IconBranch}" Size="15" Foreground="{DynamicResource OnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-          </Border>
-          <TextBlock Text="Worktree Monitor" Classes="title" VerticalAlignment="Center" />
-        </StackPanel>
-
         <StackPanel DockPanel.Dock="Bottom" Spacing="2" Margin="0,8,0,0">
-          <Button Classes="link" Command="{Binding OpenUpdateCommand}" Margin="8,0,8,6" HorizontalAlignment="Left"
+          <Button Classes="link update" Command="{Binding OpenUpdateCommand}" Margin="8,0,8,6" HorizontalAlignment="Left"
                   IsVisible="{Binding UpdateText, Converter={x:Static ObjectConverters.IsNotNull}}" ToolTip.Tip="{Binding UpdateText}">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <ctl:Icon Data="{StaticResource IconDownload}" Size="14" />
-              <TextBlock Text="{svc:T desktop.updateShort}" />
+              <TextBlock Classes="exp" Text="{svc:T desktop.updateShort}" />
             </StackPanel>
           </Button>
-          <Button Classes="ghost" Command="{Binding OpenAddRepositoryCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="10,6">
+          <Button Classes="ghost nav" Command="{Binding OpenAddRepositoryCommand}" ToolTip.Tip="{svc:T ui.addRepository}">
             <StackPanel Orientation="Horizontal" Spacing="8">
               <ctl:Icon Data="{StaticResource IconPlus}" />
-              <TextBlock Text="{svc:T ui.addRepository}" />
+              <TextBlock Classes="exp" Text="{svc:T ui.addRepository}" />
             </StackPanel>
           </Button>
-          <Button Classes="ghost" Command="{Binding OpenSettingsCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="10,6">
+          <Button Classes="ghost nav" Command="{Binding OpenSettingsCommand}" ToolTip.Tip="{svc:T desktop.settings}">
             <StackPanel Orientation="Horizontal" Spacing="8">
               <ctl:Icon Data="{StaticResource IconSliders}" />
-              <TextBlock Text="{svc:T desktop.settings}" />
-              <TextBlock Text="{Binding Version}" Classes="caption" VerticalAlignment="Center" />
+              <TextBlock Classes="exp" Text="{svc:T desktop.settings}" />
+              <TextBlock Classes="exp caption" Text="{Binding Version}" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
         </StackPanel>
 
-        <TextBlock DockPanel.Dock="Top" Text="{svc:T desktop.sidebar.repositories}" Classes="section" Margin="10,0,0,6" />
+        <!-- Header: the title and the button that widens or narrows the sidebar -->
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+          <TextBlock Classes="exp section" Text="{svc:T desktop.sidebar.repositories}" Margin="10,0,0,0" VerticalAlignment="Center" />
+          <Button Grid.ColumnSpan="2" Classes="icon toggle" Command="{Binding ToggleSidebarCommand}" ToolTip.Tip="{svc:T desktop.sidebar.toggle}" HorizontalAlignment="Right">
+            <ctl:Icon Data="{StaticResource IconSidebar}" />
+          </Button>
+        </Grid>
+
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
           <ItemsControl ItemsSource="{Binding Repos}">
             <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:RepoItem">
-                <Button Classes="row" Classes.selected="{Binding IsSelected}" Command="{Binding Select}" ToolTip.Tip="{Binding Path}">
-                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                    <Ellipse Classes="dot" Classes.active="{Binding IsActive}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" FontWeight="Medium" />
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                      <Border Classes="chip warn" Classes.danger="{Binding OverlapBad}" IsVisible="{Binding OverlapText, Converter={x:Static ObjectConverters.IsNotNull}}" ToolTip.Tip="{Binding OverlapTip}">
-                        <TextBlock Text="{Binding OverlapText}" />
-                      </Border>
-                      <Border Classes="chip danger" IsVisible="{Binding ErrorText, Converter={x:Static ObjectConverters.IsNotNull}}" ToolTip.Tip="{Binding ErrorTip}">
-                        <TextBlock Text="{Binding ErrorText}" />
-                      </Border>
-                    </StackPanel>
-                  </Grid>
+                <Button Classes="row repo" Classes.selected="{Binding IsSelected}" Command="{Binding Select}" ToolTip.Tip="{Binding NameAndPath}">
+                  <Panel>
+                    <!-- Wide form -->
+                    <Grid Classes="exp" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                      <Ellipse Classes="dot" Classes.active="{Binding IsActive}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" FontWeight="Medium" />
+                      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                        <Border Classes="chip warn" Classes.danger="{Binding OverlapBad}" IsVisible="{Binding OverlapText, Converter={x:Static ObjectConverters.IsNotNull}}" ToolTip.Tip="{Binding OverlapTip}">
+                          <TextBlock Text="{Binding OverlapText}" />
+                        </Border>
+                        <Border Classes="chip danger" IsVisible="{Binding ErrorText, Converter={x:Static ObjectConverters.IsNotNull}}" ToolTip.Tip="{Binding ErrorTip}">
+                          <TextBlock Text="{Binding ErrorText}" />
+                        </Border>
+                      </StackPanel>
+                    </Grid>
+                    <!-- Narrow form: the first letter, with a dot for activity and another for overlaps or errors -->
+                    <Panel Classes="cmp" Width="28" Height="28">
+                      <TextBlock Text="{Binding Initial}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      <Ellipse Classes="dot" Classes.active="{Binding IsActive}" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-2,0,0,-2" />
+                      <Ellipse Classes="alertdot" Classes.bad="{Binding AlertBad}" IsVisible="{Binding HasAlert}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-2,-2,0" />
+                    </Panel>
+                  </Panel>
                 </Button>
               </DataTemplate>
             </ItemsControl.ItemTemplate>

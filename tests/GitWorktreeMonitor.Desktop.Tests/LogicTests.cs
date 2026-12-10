@@ -91,6 +91,28 @@ public sealed class LogicTests
     }
 
     [Fact]
+    public void UiPrefs_OldFileWithoutSidebarAndFileListWidth_GetsDefaults()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "gwm-ui-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(dir);
+            System.IO.File.WriteAllText(Path.Combine(dir, "ui.json"), """{ "Theme": "Dark", "ListWidth": 350 }""");
+
+            var loaded = new UiPrefsStore(dir).Load();
+
+            Assert.Equal(350, loaded.ListWidth);
+            Assert.True(loaded.SidebarOpen);
+            Assert.Equal(300, loaded.FileListWidth);
+        }
+        finally
+        {
+            if (Directory.Exists(dir))
+                Directory.Delete(dir, true);
+        }
+    }
+
+    [Fact]
     public void Notifier_EscapesTextForTheScriptLanguages()
     {
         Assert.Equal("a \\\"b\\\" \\\\ c d", SystemNotifier.EscapeAppleScript("a \"b\" \\ c\nd"));

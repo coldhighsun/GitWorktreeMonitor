@@ -74,6 +74,53 @@ public sealed class ShellViewModelTests : IAsyncLifetime
     }
 
     [Fact]
+    public void ToggleSidebar_Executed_NarrowsAndWidensAndPersists()
+    {
+        var vm = _fixture.CreateViewModel(new UiPrefs());
+        Assert.False(vm.IsSidebarCollapsed);
+        Assert.Equal(MainViewModel.ExpandedSidebarWidth, vm.SidebarWidth);
+
+        vm.ToggleSidebarCommand.Execute(null);
+
+        Assert.True(vm.IsSidebarCollapsed);
+        Assert.Equal(MainViewModel.CollapsedSidebarWidth, vm.SidebarWidth);
+        Assert.False(new UiPrefsStore(_fixture.DataDirectory).Load().SidebarOpen);
+        Assert.True(_fixture.CreateViewModel(new UiPrefsStore(_fixture.DataDirectory).Load()).IsSidebarCollapsed);
+
+        vm.ToggleSidebarCommand.Execute(null);
+
+        Assert.Equal(MainViewModel.ExpandedSidebarWidth, vm.SidebarWidth);
+    }
+
+    [Theory]
+    [InlineData("repo", "R")]
+    [InlineData("  zeta", "Z")]
+    [InlineData("仓库", "仓")]
+    [InlineData("", "?")]
+    public void RepoItem_Initial_IsTheFirstLetterInUpperCase(string name, string expected)
+    {
+        var item = new RepoItem { Id = "1", Name = name, Path = "p", Select = new CommunityToolkit.Mvvm.Input.RelayCommand(() => { }) };
+
+        Assert.Equal(expected, item.Initial);
+    }
+
+    [Fact]
+    public void RepoItem_AlertDot_FollowsOverlapAndError()
+    {
+        var quiet = new RepoItem { Id = "1", Name = "a", Path = "p", Select = new CommunityToolkit.Mvvm.Input.RelayCommand(() => { }) };
+        var warn = new RepoItem { Id = "2", Name = "b", Path = "p", OverlapText = "⚠ 1", Select = new CommunityToolkit.Mvvm.Input.RelayCommand(() => { }) };
+        var bad = new RepoItem { Id = "3", Name = "c", Path = "p", OverlapText = "⚠ 1", OverlapBad = true, Select = new CommunityToolkit.Mvvm.Input.RelayCommand(() => { }) };
+        var failed = new RepoItem { Id = "4", Name = "d", Path = "p", ErrorText = "error", Select = new CommunityToolkit.Mvvm.Input.RelayCommand(() => { }) };
+
+        Assert.False(quiet.HasAlert);
+        Assert.True(warn.HasAlert);
+        Assert.False(warn.AlertBad);
+        Assert.True(bad.AlertBad);
+        Assert.True(failed.HasAlert);
+        Assert.True(failed.AlertBad);
+    }
+
+    [Fact]
     public async Task TheDiffCanBeShownSideBySide()
     {
         var vm = _fixture.CreateViewModel();

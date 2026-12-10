@@ -37,7 +37,11 @@ public sealed partial class MainWindow : Window
         desktop.Shutdown();
     }
 
-    public MainWindow() => InitializeComponent();
+    public MainWindow()
+    {
+        InitializeComponent();
+        Icon = AppIcon.Shared;
+    }
 
     public MainWindow(MainViewModel vm, UiPrefs prefs, UiPrefsStore store)
         : this()
@@ -49,6 +53,7 @@ public sealed partial class MainWindow : Window
         Width = prefs.WindowWidth;
         Height = prefs.WindowHeight;
         Worktrees.ListWidth = prefs.ListWidth;
+        Worktrees.FileListWidth = prefs.FileListWidth;
 
         vm.CopyText = async text =>
         {
@@ -117,6 +122,7 @@ public sealed partial class MainWindow : Window
         }
 
         _prefs.ListWidth = Worktrees.ListWidth;
+        _prefs.FileListWidth = Worktrees.FileListWidth;
         _store.Save(_prefs);
     }
 
