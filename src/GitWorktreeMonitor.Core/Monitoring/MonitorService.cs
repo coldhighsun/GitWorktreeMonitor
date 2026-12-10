@@ -70,10 +70,11 @@ public sealed class MonitorService : BackgroundService, IMonitorService
     /// <inheritdoc />
     public override async Task StopAsync(CancellationToken cancellationToken)
     {
-        await base.StopAsync(cancellationToken);
+        // The caller may wait for this on a thread that owns a synchronization context (the window's), so nothing here may resume on it
+        await base.StopAsync(cancellationToken).ConfigureAwait(false);
         _context.Events.Complete();
         foreach (var monitor in Monitors())
-            await monitor.DisposeAsync();
+            await monitor.DisposeAsync().ConfigureAwait(false);
     }
 
     /// <inheritdoc />

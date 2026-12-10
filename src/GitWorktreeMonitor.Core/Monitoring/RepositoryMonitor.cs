@@ -155,7 +155,7 @@ internal sealed class RepositoryMonitor : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         _debouncer.Dispose();
-        await _refreshing.WaitAsync();
+        await _refreshing.WaitAsync().ConfigureAwait(false);
         try
         {
             _disposed = true;

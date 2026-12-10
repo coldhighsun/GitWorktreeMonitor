@@ -72,6 +72,34 @@ public sealed class MonitorServiceTests : IAsyncLifetime
         }
     }
 
+    private sealed class NeverRunsContext : SynchronizationContext
+    {
+        public override void Post(SendOrPostCallback d, object? state)
+        {
+        }
+    }
+
+    [Fact]
+    public async Task StopAsync_StartedUnderASynchronizationContextThatNeverRuns_Completes()
+    {
+        var service = await StartAsync();
+        var previous = SynchronizationContext.Current;
+        Task stop;
+        SynchronizationContext.SetSynchronizationContext(new NeverRunsContext());
+        try
+        {
+            stop = service.StopAsync(CancellationToken.None);
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(previous);
+        }
+
+        var finished = await Task.WhenAny(stop, Task.Delay(TimeSpan.FromSeconds(10), Ct));
+
+        Assert.Same(stop, finished);
+    }
+
     [Fact]
     public async Task Add_InvalidPath_Throws()
     {
