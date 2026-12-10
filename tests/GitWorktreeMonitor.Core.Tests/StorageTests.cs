@@ -26,6 +26,14 @@ public sealed class StorageTests : IDisposable
     }
 
     [Fact]
+    public void MonitorOptions_Default_PollsEverySixtySeconds()
+    {
+        var options = new MonitorOptions();
+
+        Assert.Equal(TimeSpan.FromSeconds(60), options.PollInterval);
+    }
+
+    [Fact]
     public void Config_OldFileWithoutNewSettings_GetsDefaults()
     {
         Directory.CreateDirectory(_dir);

@@ -8,7 +8,7 @@ public sealed class MonitorOptions
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GitWorktreeMonitor");
 
     /// <summary>Fallback polling interval.</summary>
-    public TimeSpan PollInterval { get; set; } = TimeSpan.FromSeconds(5);
+    public TimeSpan PollInterval { get; set; } = TimeSpan.FromSeconds(60);
 
     /// <summary>Quiet period used to debounce file events.</summary>
     public TimeSpan Quiet { get; set; } = TimeSpan.FromMilliseconds(500);
