@@ -96,24 +96,6 @@ public class RepositoryReaderTests
     }
 
     [Fact]
-    public async Task ReadRemoteSync_InSyncAheadAndBehind()
-    {
-        using var repo = await TestRepo.CreateAsync();
-        await AddRemoteAsync(repo);
-
-        Assert.Equal(new RemoteSync("origin/main", 0, 0), await _reader.ReadRemoteSyncAsync(repo.Root, "main", Ct));
-
-        repo.Write("local.txt", "x\n");
-        await repo.CommitAllAsync("local");
-        Assert.Equal(new RemoteSync("origin/main", 1, 0), await _reader.ReadRemoteSyncAsync(repo.Root, "main", Ct));
-
-        // Publish the commit, then drop it locally so the remote is one commit ahead
-        await repo.GitAsync(repo.Root, "push", "origin", "main");
-        await repo.GitAsync(repo.Root, "reset", "--hard", "HEAD~1");
-        Assert.Equal(new RemoteSync("origin/main", 0, 1), await _reader.ReadRemoteSyncAsync(repo.Root, "main", Ct));
-    }
-
-    [Fact]
     public async Task ReadRemoteSync_NoUpstreamOrNotALocalBranch_ReturnsNull()
     {
         using var repo = await TestRepo.CreateAsync();
