@@ -22,6 +22,11 @@ public sealed class App : Application
     private MainViewModel? _vm;
     private readonly CancellationTokenSource _cts = new();
 
+    /// <summary>
+    /// The longest the program waits for the monitor to stop before it ends anyway.
+    /// </summary>
+    private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(5);
+
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
     public override void OnFrameworkInitializationCompleted()
@@ -117,9 +122,29 @@ public sealed class App : Application
         if (_services is null)
             return;
 
+        // Stopping runs on the thread pool: waiting for it here on the window's thread must not depend on that thread to finish it
+        var allStopped = true;
         foreach (var hosted in _services.GetServices<IHostedService>())
-            hosted.StopAsync(CancellationToken.None).GetAwaiter().GetResult();
-        _services.Dispose();
+        {
+            try
+            {
+                // A service that does not stop in time is left behind, and the others still get their turn
+                if (!Task.Run(() => hosted.StopAsync(CancellationToken.None)).Wait(StopTimeout))
+                {
+                    allStopped = false;
+                }
+            }
+            catch (AggregateException e) when (e.InnerExceptions.All(inner => inner is OperationCanceledException or ObjectDisposedException or IOException))
+            {
+                // The program is ending; a service that fails while stopping has nothing left to report to
+            }
+        }
+
+        // Disposing under a service that is still stopping would only make the two collide; the process ends right after anyway
+        if (allStopped)
+        {
+            _services.Dispose();
+        }
     }
 }
 
