@@ -85,7 +85,7 @@ automatic index refresh, and diffs run no external programs. It therefore never 
 
 ## Behavior and limitations
 
-- Changes are detected by watching files, with polling as a fallback (every 5 seconds by default; adjustable under **Settings → Monitoring**, 2 to 300 seconds)
+- Changes are detected by watching files, with polling as a fallback (every 60 seconds by default; adjustable under **Settings → Monitoring**, 2 to 300 seconds)
 - The timeline records only changes made while the app is running, and keeps the latest 2000 entries per repository
 - The activity view can be narrowed to one worktree, to files, commits or branch and worktree changes, and to a text found in the path or worktree name (the choice of groups is remembered). Entries are grouped by day, and "Load earlier entries" fetches 300 more each time, up to the 2000 kept
 - Two worktrees changing the same file are reported as overlapping. Where their changed lines can be compared (same fork point, text files, at most 50 overlapping files per repository), changes to different parts of the file are shown quietly with no notification, and only changes to the same or adjacent lines raise the "same lines" warning and notification. Otherwise the overlap is reported at file level, which does not mean they will conflict
